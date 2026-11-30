@@ -5,8 +5,7 @@
 > Proyecto universitario · Universidad de San Andrés · K576 IA aplicada al diseño de productos digitales · 2026
 
 **Integrantes:** Nicolás Lobo · Belén Moreno Crotto · Lisa Jakubavicius
-
-🌐 **[Probar Pedalito](https://ecobiciscultura.vercel.app)**  
+  
 💻 **[Repositorio](https://github.com/nlobo208/ecobicis_cultura)**
 
 ---
