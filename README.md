@@ -1,77 +1,133 @@
-# Pedalito
+# Pedalito 🚲
 
-Proyecto UdeSA · IA aplicada al diseño de productos digitales (K576, 2026)
-Recorridos culturales en EcoBici por las comunas 1, 2, 4 y 14 de CABA.
+**Pedalito conecta la movilidad sustentable con la cultura de Buenos Aires.** Una aplicación que propone recorridos culturales en EcoBici a partir de los intereses de cada persona, su ubicación y el tiempo disponible.
 
-**Integrantes:** Nicolás Lobo, Belén Moreno Crotto, Lisa Jakubavicius
-**Sitio:** (link a Netlify)
-**Captura:** (agregar en `entregas/`)
+> Proyecto universitario · Universidad de San Andrés · K576 IA aplicada al diseño de productos digitales · 2026
 
-## Idea
+**Integrantes:** Nicolás Lobo · Belén Moreno Crotto · Lisa Jakubavicius
 
-Una app que arma un recorrido cultural en EcoBici según el tiempo que tenga la persona y sus gustos (museos, galerías, teatros, centros culturales, cafés y bares; mainstream o under). El recorrido incluye paradas intermedias, las estaciones donde retirar y devolver la bici, y tiene en cuenta el clima y los feriados. Se ofrece como alianza entre la Secretaría de Transporte, el Ministerio de Cultura y BA EcoBici.
+🌐 **[Probar Pedalito](https://ecobiciscultura.vercel.app)**  
+💻 **[Repositorio](https://github.com/nlobo208/ecobicis_cultura)**
 
-## Hipótesis
+---
 
-En las comunas 1, 2, 4 y 14, las estaciones de EcoBici a menos de 300 m de un espacio cultural de exhibición o escénico tienen más viajes en fin de semana y feriados (y en la tarde-noche, con más ida y vuelta y más duración) que las estaciones sin espacio cultural cerca. Variable de control: ciclovía cercana.
+## ¿Qué es Pedalito?
 
-**Lo que muestran los datos hasta ahora.** El 73,9 % de los 1.696 espacios culturales está a 300 m o menos de una estación (comuna 2: 90,3 %; comuna 1: 78,6 %; comuna 14: 56,8 %; comuna 4: 46,1 %). Esto prueba que la oferta está cerca de las estaciones, no que esa cercanía aumente los viajes. Para eso falta cruzarlo con los recorridos realizados.
+La Ciudad de Buenos Aires tiene una oferta cultural distribuida por sus barrios, y EcoBici permite recorrerla de manera accesible y sustentable. Pedalito busca unir esas dos experiencias: descubrir lugares culturales y convertirlos en recorridos posibles en bicicleta.
 
-## Fuentes de datos
+La propuesta se centra en una experiencia personalizada: en lugar de tener que decidir qué visitar y cómo llegar, la persona puede explorar lugares o generar un recorrido según sus intereses, el punto de partida y el tiempo que tiene.
 
-Todos de BA Data (data.buenosaires.gob.ar), descargados el 2026-09-28 salvo que se indique otra fecha. Verificar y anotar la licencia de cada ficha antes de entregar. La ficha de Bicicletas Públicas indica licencia CC-BY-2.5-AR (citar a la Secretaría de Transporte y Obras Públicas, GCBA).
+## Funcionalidades
 
-| Dataset | Estado | Uso | Link |
-|---|---|---|---|
-| Espacios culturales | Descargado y limpio. Sin comuna 3 ni calesitas | Oferta cultural (lat, lon, categoría) | https://data.buenosaires.gob.ar/dataset/espacios-culturales |
-| Oferta gastronómica | Descargado y limpio (cafés, bares y restaurantes). Verificar fecha y link | Paradas intermedias | https://data.buenosaires.gob.ar/dataset/oferta-gastronomica |
-| Estaciones de bicicletas públicas | Descargado y limpio (110 estaciones) | Ubicación de estaciones y cálculo de los 300 m | https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas |
-| Ciclovías | Descargado y recortado (980 tramos) | Variable de control y trazado de recorridos | https://data.buenosaires.gob.ar/dataset/ciclovias |
-| Usuarios EcoBici 2024 | Descargado y limpio | Perfil (género, edad). No tiene viajes | https://data.buenosaires.gob.ar/dataset/bicicletas-publicas |
-| Conteo de ciclistas 2013-2019 | Descargado | Contexto histórico | https://data.buenosaires.gob.ar/dataset/conteo-ciclistas |
-| Recorridos realizados 2024 (zip) | FALTA (crítico, error 504) | Viajes por estación, fecha, hora y duración. Necesario para probar la hipótesis | https://data.buenosaires.gob.ar/dataset/bicicletas-publicas |
-| Ferias y mercados | Opcional | Feria de artesanos como oferta cultural | https://data.buenosaires.gob.ar/dataset/ferias-mercados |
-| Bicicleteros en vía pública | Opcional | Dónde dejar la bici cerca de cada espacio | https://data.buenosaires.gob.ar/dataset/bicicleteros-via-publica |
-| EcoBici tiempo real (GBFS v3.0) | Sí, ya integrado | Bicis y anclajes disponibles ahora, sin claves | https://buenosaires.publicbikesystem.net/customer/gbfs/v3.0/station_status (protocolo: https://gbfs.org/documentation/reference/) |
-| Clima | Propuesto: Open-Meteo | Pronóstico del día | por confirmar |
-| Feriados | FALTA | Calendario de feriados | por definir |
+- **Recorridos personalizados:** propuestas de recorridos culturales generadas con IA, teniendo en cuenta intereses, ubicación y tiempo disponible.
+- **Explorar:** descubrimiento de espacios culturales, gastronómicos y puntos de interés dentro de la zona de cobertura.
+- **Mapa interactivo:** visualización de lugares, estaciones y recorridos.
+- **EcoBici en tiempo real:** disponibilidad de bicicletas y anclajes en estaciones.
+- **Recomendaciones:** lugares destacados, más visitados y sugerencias personalizadas.
+- **Información de lugares:** fichas con información para conocer cada espacio antes de visitarlo.
+- **Pasaporte cultural:** sellos que se suman al visitar lugares y permiten registrar el recorrido cultural.
+- **Perfil:** preferencias e información de la experiencia de cada usuario.
 
-## Datos procesados
+## Zona de cobertura
 
-En `datasets_procesados/`. El detalle de cada columna está en [`datasets/diccionario.md`](datasets/diccionario.md).
+Pedalito trabaja sobre 12 barrios de Buenos Aires, dentro de las comunas **1, 2, 4 y 14**.
 
-| Archivo | Contenido |
+La aplicación contempla la zona de cobertura para mostrar los espacios disponibles y facilitar la planificación de recorridos que puedan realizarse combinando cultura y bicicleta.
+
+## Datos y fuentes
+
+El proyecto combina datasets abiertos, información geográfica y fuentes en tiempo real.
+
+| Fuente | Uso dentro de Pedalito |
 |---|---|
-| `hotspots_pedalito.xlsx` | Espacios culturales + gastronomía, comunas 1, 2, 4 y 14. 3.390 lugares |
-| `hotspots_con_estacion_cercana.xlsx` | Lo mismo, con la estación más cercana, la distancia y si está a 300 m o menos |
-| `estaciones_ecobici.xlsx` | 110 estaciones con tildes reparadas |
-| `ciclovias_recortecomunas_pedalito.xlsx` | 980 tramos de ciclovía |
+| Buenos Aires Data — espacios culturales | Lugares de interés cultural |
+| Buenos Aires Data — oferta gastronómica | Cafés, bares y espacios para sumar al recorrido |
+| Buenos Aires Data — estaciones de bicicletas públicas | Ubicación de estaciones EcoBici |
+| Buenos Aires Data — ciclovías | Infraestructura para bicicletas y contexto de movilidad |
+| GBFS EcoBici | Disponibilidad actual de bicicletas y anclajes |
+| API meteorológica | Contexto del clima para planificar |
+| Investigación y revisión de actividades | Actualización de información y agenda cultural |
 
-Las decisiones del proyecto, con fecha, están en [`decisiones.md`](decisiones.md).
+Los datos geográficos se procesan y organizan para alimentar la experiencia de exploración y planificación.
 
-## Cómo reproducir
+## Inteligencia artificial
 
-1. Descargar los archivos pendientes en `datasets/` (si pesan más de 50 MB, no subirlos: anotar acá el link y la fecha de descarga).
-2. `python codigo/limpiar_datasets.py`
-3. `python codigo/cruce_estaciones_culturales.py`
-4. `python codigo/generar_lugares_app.py` (arma `app/data/lugares.js`, los datos que usa la app)
+Pedalito utiliza IA para ayudar a construir recorridos culturales a partir del contexto de la persona: ubicación, intereses, tiempo disponible y lugares candidatos.
 
-## IA
+La integración con el modelo se realiza desde una función backend, evitando exponer las credenciales en el frontend. La respuesta se estructura para que la aplicación pueda interpretar y presentar la propuesta de recorrido.
 
-El prompt, los datos que se le mandan a Groq y lo que devuelve están en [`prompts/prompt_recorrido_v1.md`](prompts/prompt_recorrido_v1.md). El paso del Figma al código está documentado en [`entregas/entrega_3/figma_a_codigo.md`](entregas/entrega_3/figma_a_codigo.md).
+Además, el proyecto contempla un flujo de investigación periódica de actividades culturales: la IA ayuda a recopilar información y genera una propuesta de actualización que pasa por revisión antes de incorporarse al proyecto.
 
-## Seguridad
+## EcoBici en tiempo real
 
-Las claves de API (Groq u otras) van como variables de entorno en Netlify. Nunca en el repo.
+La aplicación consulta información pública del sistema EcoBici mediante **GBFS v3.0**, incluyendo el estado de las estaciones, bicicletas disponibles y anclajes libres.
 
-## El tech stack por capa:
-• Diseño: Figma y FigJam, para el flujo y las pantallas.
-• Datos: datasets abiertos de Buenos Aires Data en CSV y Excel, limpiados con scripts de Python (codigo/). Los procesados están en datasets_procesados/.
-• Frontend (la app): HTML, CSS y JavaScript en la carpeta app/.
-• Mapa: MapLibre + OpenFreeMap (recomendado, falta confirmarlo en equipo).
-• Clima: Open-Meteo (recomendado).
-• IA en tiempo real: Groq, un modelo de lenguaje que arma la propuesta de recorrido ✓.
-• Backend: una Netlify Function (chat.js) que guarda la clave y llama a Groq ✓.
-• Hosting: Netlify, que publica app/ con un link y se actualiza con cada push ✓.
-• Control de versiones: Git + GitHub, en el repo de Nico ✓.
-• Herramientas de desarrollo: VS Code, Claude Code y la terminal (PowerShell) ✓.
+Se utiliza una función backend como intermediaria para consultar y combinar la información de estaciones y disponibilidad, evitando problemas de acceso desde el navegador.
+
+## Tecnologías
+
+- **Diseño y prototipado:** Figma, FigJam
+- **Frontend:** HTML, CSS, JavaScript
+- **Mapas:** MapLibre y OpenFreeMap
+- **Datos:** CSV, Excel, GeoJSON y datasets abiertos
+- **Procesamiento:** Python
+- **IA:** Groq API
+- **Backend / funciones:** Netlify Functions
+- **Datos de visitas:** Netlify Blobs
+- **Automatización:** GitHub Actions
+- **Control de versiones:** Git y GitHub
+
+## Estructura del repositorio
+
+```
+├── app/                  # Aplicación web y recursos
+│   ├── data/             # Datos utilizados por la aplicación
+│   ├── img/              # Imágenes, recursos y sellos
+│   └── ...
+├── codigo/                # Scripts de procesamiento de datos
+├── datasets/              # Datos originales
+├── datasets_procesados/   # Datos limpios y cruces
+├── netlify/functions/     # Funciones backend
+├── prompts/               # Prompts y lógica de IA documentada
+├── entregas/              # Documentación y entregas académicas
+└── decisiones.md           # Registro de decisiones de diseño
+```
+
+## Desarrollo local
+
+Para trabajar con el proyecto localmente:
+
+1. Clonar el repositorio:
+   ```bash
+   git clone https://github.com/nlobo208/ecobicis_cultura.git
+   cd ecobicis_cultura
+   ```
+2. Instalar las dependencias:
+   ```bash
+   npm install
+   ```
+3. Configurar las variables de entorno necesarias para las funciones backend.
+4. Ejecutar el entorno local de Netlify:
+   ```bash
+   npx netlify dev
+   ```
+
+Las claves de API deben configurarse como variables de entorno y nunca subirse al repositorio.
+
+## Documentación
+
+- [Decisiones de diseño y evolución del proyecto](decisiones.md)
+- [Prompt para la generación de recorridos](prompts/prompt_recorrido_v1.md)
+- [Proceso de Figma a código](entregas/entrega_3/figma_a_codigo.md)
+- [Diccionario de datasets](datasets/diccionario.md)
+- [Flujo de actualización de actividades culturales](datasets/flujo_actividades_mensual.md)
+
+## Enfoque del proyecto
+
+Pedalito no busca ser solamente una guía de lugares. Busca que la bicicleta también funcione como una forma de acceder a la cultura de la ciudad, conectar barrios y descubrir espacios que quizás no estaban en el radar de cada persona.
+
+El proyecto explora cómo los datos abiertos y la inteligencia artificial pueden transformar información urbana en una experiencia útil, situada y personalizada.
+
+---
+
+**Desarrollado en la Universidad de San Andrés · 2026**
