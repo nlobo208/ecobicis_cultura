@@ -9,7 +9,7 @@
   <link rel="icon" href="data:,">   <!-- sin ícono propio todavía: evita el pedido de /favicon.ico que daba error 404 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,10 +17,12 @@
 <div class="app">
 <div class="app-scroll">
   <p class="toast" id="toast" role="status" hidden></p>
-  <!-- Llegada a una estación o a un lugar: círculo rosa que entra desde la derecha + confeti -->
+  <!-- Llegada a una estación o a un lugar: el personaje entra pedaleando, hace un willy con el cartel y se va -->
   <div class="celebracion" id="celebracion" role="status" hidden>
-    <canvas id="confeti" aria-hidden="true"></canvas>
-    <div class="circulo-rosa"><div class="caja-llegada"><strong id="celebracion-texto"></strong></div></div>
+    <div class="cel-escena">
+      <div class="cel-cartel"><strong id="celebracion-texto"></strong></div>
+      <div class="cel-rider"><div class="pj-sprite" id="cel-sprite"></div><img class="cel-willy" id="cel-willy" alt="" hidden></div>
+    </div>
   </div>
   <!-- Capas del mapa (Ubicación, Inicio y Explorar): sin ninguna activa el mapa queda limpio -->
   <div class="filtro-mapa" id="filtro-mapa" role="group" aria-label="Qué mostrar en el mapa" hidden>
@@ -31,6 +33,7 @@
 
   <!-- 00 · Bienvenida (cada vez que se abre la página: solo el saludo y el botón para comenzar, centrados) -->
   <section class="pantalla centrada" id="bienvenida">
+    <div class="bv-pista" aria-hidden="true"><div class="pj-sprite bv-rider" id="bv-rider"></div></div>
     <div class="bienvenida-centro">
       <h1>Bienvenido a pedalear</h1>
       <a class="boton" id="comenzar" href="#intereses">Comenzar a pedalear</a>
@@ -44,6 +47,9 @@
       <h1>Empezá a pedalear</h1>
       <p class="sub">Ingresá para guardar recorridos, kilómetros e intereses.</p>
       <form id="form-cuenta" novalidate>
+        <label class="campo-texto">Elegí tu nombre de usuario
+          <input id="usuario" type="text" placeholder="tu.usuario" autocomplete="username" maxlength="20" autocapitalize="none" spellcheck="false">
+        </label>
         <label class="campo-texto">Email
           <input id="email" type="email" placeholder="nombre@email.com" autocomplete="email">
         </label>
@@ -180,7 +186,7 @@
         <div class="carrusel" id="para-vos"></div>
         <p class="nota" id="para-vos-origen"></p>
 
-        <h2>Más visitados por usuarios Pedalito · 7 días</h2>
+        <h2>Más visitados por usuarios Pedalito <span class="h2-aparte">(últimos 7 días)</span></h2>
         <div class="carrusel" id="tendencias"></div>
         <p class="nota" id="tendencias-nota"></p>
       </div>
@@ -308,41 +314,70 @@
   </section>
 
   <!-- 08 · Cierre -->
-  <section class="pantalla tres-cuartos" id="cierre">
-    <div class="franja-imagen" aria-hidden="true"></div>
-    <div class="contenido panel-blanco">
-      <h1>Recorrido completado</h1>
-      <p class="sub">Bici devuelta correctamente. Guardamos tus kilómetros.</p>
-      <div class="caja-info">
-        <p class="etiqueta">Km recorridos hoy</p>
-        <strong id="cierre-km">0 km</strong>
-        <span id="cierre-lugares"></span>
+  <section class="pantalla" id="cierre">
+    <div class="contenido">
+      <div class="pt-escena">
+        <div class="pt-impresora" aria-hidden="true"><div class="pt-imp-cuerpo"><span class="pt-led"></span><span class="pt-imp-marca">Pedalito</span><i class="pt-ranura"></i></div></div>
+        <div class="pt-recorte">
+          <div class="pt-titulo-escena"><h1>Tu recorrido</h1><p class="sub">Bici devuelta correctamente. Este es tu ticket.</p></div>
+          <div class="pt-salida" id="cierre-ticket"></div>
+        </div>
       </div>
-      <h2 id="sellos-titulo" hidden>Sellos nuevos en tu pasaporte</h2>
-      <div class="sellos-nuevos" id="sellos-nuevos" hidden></div>
-      <h2>¿Qué te pareció cada hotspot?</h2>
-      <div id="calificar"></div>
-      <p class="nota">Tus calificaciones afinan futuras recomendaciones.</p>
+      <div class="pt-resto">
+      <div class="pasaporte-capsula" id="sellos-capsula" hidden>
+        <div class="pc-cab"><span>Pasaporte cultural</span><span id="sellos-n"></span></div>
+        <div class="sellos-nuevos" id="sellos-nuevos"></div>
+        <div class="pc-pie" aria-hidden="true">P&lt;ARG&lt;PEDALITO&lt;&lt;CABA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+      </div>
+      <div id="cierre-evaluar">
+        <h2>¿Cómo estuvieron los espacios?</h2>
+        <p class="nota">Un toque por lugar. Nos ayuda a recomendarte mejor.</p>
+        <div id="calificar"></div>
+      </div>
+      </div>
     </div>
     <button class="boton fijo" id="guardar-volver">Guardar y volver</button>
   </section>
 
   <!-- 09 · Perfil -->
   <section class="pantalla" id="perfil">
-    <div class="contenido">
-      <h1>Tu perfil</h1>
-      <p class="sub">Tus kilómetros cuentan tu ciudad.</p>
-      <div class="caja-info">
-        <p class="etiqueta">Km recorridos</p>
-        <strong id="km-total">0 km</strong>
-        <a class="mini" href="#compartir">Compartir ↗</a>
+    <div class="perfil-hero">
+      <div class="perfil-foto" id="perfil-foto" role="img" aria-label="Tu foto"></div>
+      <button type="button" class="perfil-cambiar" id="perfil-cambiar" aria-label="Editar perfil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg></button>
+      <input type="file" id="perfil-archivo" accept="image/*" hidden>
+      <div class="modal-perfil" id="perfil-editar" hidden role="dialog" aria-label="Editar perfil">
+        <div class="modal-caja">
+          <h3>Editar perfil</h3>
+          <button class="boton contorno" id="perfil-cambiar-foto" type="button">Cambiar foto</button>
+          <label class="campo-texto">Nombre de usuario
+            <input id="perfil-usuario" type="text" maxlength="20" autocapitalize="none" spellcheck="false">
+          </label>
+          <p class="error" id="perfil-error" role="alert" hidden></p>
+          <button class="boton" id="perfil-guardar-nombre" type="button">Guardar nombre</button>
+          <button class="boton contorno" id="perfil-cerrar" type="button">Cerrar</button>
+        </div>
       </div>
-      <h2>Actividad</h2>
-      <div class="apiladas" id="actividad-resumen"></div>
+      <div class="perfil-titulo"><h1 id="perfil-titulo">Mi perfil</h1></div>
+    </div>
+    <div class="contenido">
+      <div class="perfil-stats">
+        <div><strong id="km-total">0 km</strong><span>Recorridos</span></div>
+        <div><strong id="perfil-salidas">0</strong><span>Salidas</span></div>
+        <div><strong id="perfil-sellos-n">0</strong><span>Sellos</span></div>
+      </div>
+      <h2>Tus tickets</h2>
+      <div class="pt-carrusel" id="tickets-perfil" hidden></div>
+      <p class="nota" id="tickets-vacio">Cuando termines un recorrido, el talón con tu beneficio queda guardado acá.</p>
       <h2>Tu pasaporte cultural</h2>
-      <a class="pasaporte-entrada" href="#pasaporte"><span id="perfil-sellos">0 sellos</span><span aria-hidden="true">Abrir</span></a>
-      <h2>El racional</h2>
-      <a class="pasaporte-entrada" href="pirueta/" target="_blank" rel="noopener"><span class="cuerpo"><strong>Pirueta 01 · La ciudad en movimiento</strong><small>Cómo los datos de EcoBici 2024 se vuelven una composición visual</small></span><span aria-hidden="true">Abrir</span></a>
+      <p class="nota">Tocá el pasaporte para abrirlo y deslizá para pasar las páginas. Cada hotspot que visitás en un recorrido suma su sello.</p>
+      <div class="pas-escena">
+        <div class="pas-libro" id="pas-libro"><div class="pas-hojas" id="pasaporte-paginas"></div></div>
+      </div>
+      <div class="pas-nav">
+        <button type="button" id="pas-ant" aria-label="Página anterior">←</button>
+        <span id="pasaporte-cuenta"></span>
+        <button type="button" id="pas-sig" aria-label="Página siguiente">→</button>
+      </div>
       <h2>Tus preferidos</h2>
       <div class="carrusel" id="preferidos"></div>
       <p class="nota" id="preferidos-vacio" hidden>Todavía no marcaste ninguno. Tocá el ♡ en un hotspot para guardarlo acá.</p>
@@ -401,32 +436,27 @@
 
   <!-- 12 · Detalle de actividad: qué vas a ver, quiénes, desde cuándo, dato curioso y enlace -->
   <section class="pantalla detalle" id="actividad">
-    <div class="hero" id="act-hero">
+    <div class="detalle-barra">
       <button class="redondo izq" id="atras-actividad" type="button" aria-label="Volver"><svg class="ico-flecha atras-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6,12L8,7.4L9.4,6l6,6l-6,6L8,16.6L12.6,12Z"/></svg></button>
     </div>
-    <div class="ficha">
+    <div class="detalle-bloque" id="act-bloque">
       <span class="etiqueta-rosa" id="act-tipo"></span>
       <h1 id="act-nombre"></h1>
-      <div class="act-cuando" id="act-meta"></div>
-      <p class="donde" id="act-donde"></p>
+      <p class="sub" id="act-sub"></p>
+      <p class="texto" id="act-resumen"></p>
+    </div>
+    <div class="detalle-imagen">
+      <div class="hero" id="act-hero"></div>
+    </div>
+    <div class="ficha detalle-caja">
+      <div id="act-meta"></div>
       <div id="act-ficha"></div>
       <a class="boton contorno" id="act-ver" href="#" hidden>Ver hotspot</a>
     </div>
     <button class="boton fijo" id="act-sumar">Sumar al recorrido</button>
-  </section>
+</section>
 
   <!-- 13 · Pasaporte cultural: un sello por cada lugar que visitaste, ordenados por barrio -->
-  <section class="pantalla" id="pasaporte">
-    <div class="contenido">
-      <div class="pasaporte-tapa" role="img" aria-label="Tapa del pasaporte cultural">
-        <p class="etiqueta">Pedalito</p>
-        <strong>Pasaporte cultural</strong>
-        <span id="pasaporte-cuenta"></span>
-      </div>
-      <p class="nota">Cada hotspot que visitás en un recorrido suma su sello. Los que faltan son los hotspots de cada barrio.</p>
-      <div id="pasaporte-paginas"></div>
-    </div>
-  </section>
 
   <!-- Aparece arriba de la barra de inicio cuando hay lugares para visitar (o un recorrido a medio hacer) -->
   <button class="caja-recorrido" id="caja-recorrido" type="button" hidden><span id="caja-texto">Comenzar recorrido</span></button>
@@ -468,6 +498,9 @@
 <script src="js/ruteo.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/tendencias.js"></script>
+<script src="js/personajes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" onerror="void 0"></script>
+<script src="js/ticket.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
