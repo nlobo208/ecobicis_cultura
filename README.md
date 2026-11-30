@@ -55,8 +55,6 @@ Pedalito utiliza IA para ayudar a construir recorridos culturales a partir del c
 
 La integración con el modelo se realiza desde una función backend, evitando exponer las credenciales en el frontend. La respuesta se estructura para que la aplicación pueda interpretar y presentar la propuesta de recorrido.
 
-Además, el proyecto contempla un flujo de investigación periódica de actividades culturales: la IA ayuda a recopilar información y genera una propuesta de actualización que pasa por revisión antes de incorporarse al proyecto.
-
 ## EcoBici en tiempo real
 
 La aplicación consulta información pública del sistema EcoBici mediante **GBFS v3.0**, incluyendo el estado de las estaciones, bicicletas disponibles y anclajes libres.
@@ -72,7 +70,6 @@ Se utiliza una función backend como intermediaria para consultar y combinar la 
 - **Procesamiento:** Python
 - **IA:** Groq API
 - **Backend / funciones:** Netlify Functions
-- **Datos de visitas:** Netlify Blobs
 - **Automatización:** GitHub Actions
 - **Control de versiones:** Git y GitHub
 
@@ -81,7 +78,7 @@ Se utiliza una función backend como intermediaria para consultar y combinar la 
 ```
 ├── app/                  # Aplicación web y recursos
 │   ├── data/             # Datos utilizados por la aplicación
-│   ├── img/              # Imágenes, recursos y sellos
+│   ├── img/              # Imágenes
 │   └── ...
 ├── codigo/                # Scripts de procesamiento de datos
 ├── datasets/              # Datos originales
@@ -112,14 +109,6 @@ Para trabajar con el proyecto localmente:
    ```
 
 Las claves de API deben configurarse como variables de entorno y nunca subirse al repositorio.
-
-## Documentación
-
-- [Decisiones de diseño y evolución del proyecto](decisiones.md)
-- [Prompt para la generación de recorridos](prompts/prompt_recorrido_v1.md)
-- [Proceso de Figma a código](entregas/entrega_3/figma_a_codigo.md)
-- [Diccionario de datasets](datasets/diccionario.md)
-- [Flujo de actualización de actividades culturales](datasets/flujo_actividades_mensual.md)
 
 ## Enfoque del proyecto
 
