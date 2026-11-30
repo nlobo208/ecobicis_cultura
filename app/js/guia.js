@@ -153,7 +153,7 @@ Respondé en JSON: {"textos":["…"]} con exactamente ${lote.length} textos, en 
 
   // ---------- Confeti ----------
   const Confeti = (() => {
-    const COLORES = ["#f90083", "#00baf1", "#ffd400", "#203ae9", "#38ea59", "#f76c09"];
+    const COLORES = ["#000", "#000", "#000", "#000", "#000", "#000"];
     const DURACION = 3400;
     let canvas, ctx, particulas = [], inicio = 0, raf = 0;
 
