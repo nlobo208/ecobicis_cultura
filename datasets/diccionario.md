@@ -13,7 +13,7 @@ Fuente: BA Data, dataset de espacios culturales de CABA. Una fila = un espacio (
 | subcategoria | detalle del tipo | texto |
 | grupo | agrupacion propia para el analisis | exhibicion, escenico, patrimonio_feria, complementario |
 | nucleo_hipotesis | True si grupo es exhibicion o escenico | True/False |
-| comuna, barrio | ubicacion administrativa | 1, 2, 3, 4, 14 |
+| comuna, barrio | ubicacion administrativa | 1, 2, 3, 4, 14 (la app usa solo 1, 2, 4 y 14) |
 | direccion | calle y altura | texto |
 | lat, lon | coordenadas | grados decimales (WGS84) |
 | cantidad_salas, capacidad_total | datos de sala | numero (muchos vacios) |
@@ -22,7 +22,7 @@ Fuente: BA Data, dataset de espacios culturales de CABA. Una fila = un espacio (
 | dist_ciclovia_m | distancia a la ciclovia mas cercana | metros (aproximada) |
 | ciclovia_a_150m | True si hay ciclovia a 150 m o menos | True/False |
 
-Filtros aplicados: solo comunas 1, 2, 3, 4 y 14; se sacaron 10 librerias "online" sin direccion fisica; se sacaron 5 filas con coordenadas faltantes o fuera de CABA (una tenia longitud -5.83, un error de carga); se unieron 16 filas repetidas del mismo lugar; se corrigieron tildes rotas.
+Filtros aplicados: solo comunas 1, 2, 3, 4 y 14 (esta limpieza es anterior al recorte final; la comuna 3 se sacó después y la app usa solo 1, 2, 4 y 14, ver decisiones.md); se sacaron 10 librerias "online" sin direccion fisica; se sacaron 5 filas con coordenadas faltantes o fuera de CABA (una tenia longitud -5.83, un error de carga); se unieron 16 filas repetidas del mismo lugar; se corrigieron tildes rotas.
 Agrupacion (decision propia, cambiar en `codigo/limpiar_datasets.py`, diccionario GRUPOS): exhibicion = museo, galeria, centro cultural; escenico = teatro, cine, musica en vivo, anfiteatro; patrimonio_feria = monumentos y espacios feriales; complementario = bibliotecas, librerias, bares, disquerias, formacion, calesitas.
 
 ## ciclovias.xlsx (original) y ciclovias__comunas_1_2_3_4_14.csv (procesado)
@@ -37,7 +37,7 @@ Fuente: BA Data, ciclovias. Una fila = un tramo.
 | longitud_m | largo del tramo | metros |
 | geometria_wkt | trazado (LINESTRING lon lat) | WKT |
 
-Filtro aplicado: comunas 1, 2, 3, 4 y 14.
+Filtro aplicado: comunas 1, 2, 3, 4 y 14 (anterior al recorte final; la app usa solo 1, 2, 4 y 14).
 
 ## usuarios_ecobici_2024.xlsx (original) y usuarios_ecobici_2024__edad_filtrada.csv (procesado)
 Fuente: BA Data, Bicicletas Publicas, altas de usuarios 2024 (1 de enero al 8 de octubre de 2024). IMPORTANTE: es el registro de altas, no de viajes. No tiene estacion ni recorrido.

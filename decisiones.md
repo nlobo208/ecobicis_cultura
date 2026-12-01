@@ -5,7 +5,7 @@ Qué probamos, qué descartamos y por qué. Las entradas más nuevas van arriba.
 ## 2026-09-28 · Datos y limpieza
 
 **Qué hicimos**
-- Acotamos todo el análisis a las comunas 1, 2, 3, 4 y 14. Descartamos las otras 10 comunas de todos los datasets.
+- Acotamos todo el análisis a las comunas 1, 2, 4 y 14. En la primera etapa también incluimos la comuna 3 (Balvanera y San Cristóbal), que después sacamos del recorte final. Descartamos las otras comunas de todos los datasets.
 - Dejamos como base los datasets de espacios culturales, ciclovías, usuarios EcoBici 2024 y conteo de ciclistas. Faltan estaciones y recorridos 2024, que son los que permiten medir uso por estación.
 - Elegimos 2024 como año de viajes porque es un año completo y coincide con el archivo de usuarios que ya teníamos.
 
@@ -33,7 +33,7 @@ Qué probamos, qué descartamos y por qué. Las entradas más nuevas van arriba.
 
 ## (22/9) · Cambio de hipótesis
 
-**Hipótesis nueva.** En las comunas 1, 2, 3, 4 y 14, las estaciones EcoBici a menos de 300 m de un espacio cultural de exhibición o escénico tienen un uso distinto (más viajes en fin de semana y feriados, más tarde-noche, más viajes de ida y vuelta, mayor duración) que las estaciones sin espacio cultural cerca. Esto sugeriría un uso recreativo distinto del uso de traslado al trabajo o estudio.
+**Hipótesis nueva.** En las comunas 1, 2, 4 y 14, las estaciones EcoBici a menos de 300 m de un espacio cultural de exhibición o escénico tienen un uso distinto (más viajes en fin de semana y feriados, más tarde-noche, más viajes de ida y vuelta, mayor duración) que las estaciones sin espacio cultural cerca. Esto sugeriría un uso recreativo distinto del uso de traslado al trabajo o estudio.
 
 **Por qué este foco**
 - Compara dos tipos de uso (recreativo vs. traslado) en lugar de confirmar algo que ya sabemos.
