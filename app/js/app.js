@@ -10,7 +10,7 @@ const ENV = Object.assign({
 }, window.PEDALITO_ENV || {});
 
 const LUGARES = window.PEDALITO_LUGARES.filter(l => window.PEDALITO_FOTOS?.[l.id]);   // los espacios sin foto propia no se muestran en ningún lado
-// Fotos con licencia libre de los hotspots (data/fotos.js): se suman a cada lugar. Los lugares sin foto libre quedan sin imagen.
+// Fotos con licencia libre de los espacios culturales (data/fotos.js): se suman a cada lugar. Los lugares sin foto libre quedan sin imagen.
 Object.entries(window.PEDALITO_FOTOS || {}).forEach(([id, f]) => { const l = LUGARES.find(x => x.id === Number(id)); if (l) { l.img = `lugares/${f.archivo}`; l.foto = f; } });
 // Las portadas por ficha incluyen imágenes ilustrativas y encuadres alternativos de fotos compartidas.
 const CARPETA_CATEGORIAS = "imagenes categorias";
@@ -35,7 +35,7 @@ LUGARES.forEach(l => {
 const NOMBRE_BARRIO = { "San Nicolas": "San Nicolás", "Constitucion": "Constitución", "Boca": "La Boca" };
 [...LUGARES, ...(window.PEDALITO_ESTACIONES || [])].forEach(x => { if (NOMBRE_BARRIO[x.barrio]) x.barrio = NOMBRE_BARRIO[x.barrio]; });
 const ACTIVIDADES = (window.PEDALITO_ACTIVIDADES || []).filter(a => a.estado !== "borrador");   // los borradores de la IA no se muestran hasta que una persona los revise
-const FICHAS = window.PEDALITO_FICHAS || {};                    // fichas de los 30 hotspots (data/fichas.js)
+const FICHAS = window.PEDALITO_FICHAS || {};                    // fichas de los 30 espacios culturales (data/fichas.js)
 const SELLOS_ARTE = new Set((window.PEDALITO_SELLOS || []).map(String));   // sellos del pasaporte que ya tienen dibujo
 const ESTACIONES = window.PEDALITO_ESTACIONES;
 const PRED = window.PedalitoPrediccion, TEND = window.PedalitoTendencias, HOR = window.PedalitoHorarios;
@@ -272,7 +272,7 @@ function pintarUbicacion() {
   } else {
     mapaUbi.resize(); ajustarMapa(mapaUbi, hojaUbicacion, false);
   }
-  pintarEstacionesEn(mapaUbi); pintarLugaresEn(mapaUbi, true); aplicarCapas();   // estaciones y hotspots también acá, con el filtro de capas
+  pintarEstacionesEn(mapaUbi); pintarLugaresEn(mapaUbi, true); aplicarCapas();   // estaciones y espacios culturales también acá, con el filtro de capas
   // Si ya había uno elegido en esta sesión, queda preseleccionado para poder cambiarlo
   if (origenElegido) { mapaUbi.jumpTo({ center: [ORIGEN.lon, ORIGEN.lat] }); elegirPunto(ORIGEN, ORIGEN.nombre); }
   else marcaUbi.setLngLat([ORIGEN.lon, ORIGEN.lat]);
@@ -280,7 +280,7 @@ function pintarUbicacion() {
 
 $("#usar-ubicacion").addEventListener("click", () => {
   const aviso = $("#origen-aviso");
-  if (!navigator.geolocation) { aviso.textContent = "Tu navegador no permite ubicación. Buscá un hotspot o tocá el mapa."; return; }
+  if (!navigator.geolocation) { aviso.textContent = "Tu navegador no permite ubicación. Buscá un espacio cultural o tocá el mapa."; return; }
   const viva = UBI.posicion();
   if (viva && Date.now() - viva.t < 15000) {   // la ubicación en vivo ya la tiene: se usa directo
     const p = { lat: viva.lat, lon: viva.lon };
@@ -292,8 +292,8 @@ $("#usar-ubicacion").addEventListener("click", () => {
     elegirPunto(p, "Tu ubicación actual");
     mapaUbi?.flyTo({ center: [p.lon, p.lat], zoom: 15 });
   }, err => {
-    aviso.textContent = err.code === 1 ? "No diste permiso de ubicación. Buscá un hotspot o tocá el mapa."
-      : "No pudimos obtener tu ubicación. Buscá un hotspot o tocá el mapa.";
+    aviso.textContent = err.code === 1 ? "No diste permiso de ubicación. Buscá un espacio cultural o tocá el mapa."
+      : "No pudimos obtener tu ubicación. Buscá un espacio cultural o tocá el mapa.";
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });   // maximumAge 0: nunca una posición vieja
 });
 
@@ -307,11 +307,11 @@ $("#buscar-origen").addEventListener("input", () => {
   const lugares = LUGARES.filter(l => sinTildes(l.nombre).includes(q))
     .map(l => ({ nombre: l.nombre, detalle: `${l.categoria} · ${l.barrio}`, lat: l.lat, lon: l.lon }));
   sugerencias = [...estaciones, ...lugares].slice(0, 6);
-  // Un barrio que no cubrimos (aunque no coincida con ningún hotspot): cartel de error en vez de una lista vacía
+  // Un barrio que no cubrimos (aunque no coincida con ningún espacio cultural): cartel de error en vez de una lista vacía
   const fuera = q.length >= 3 && BARRIOS_FUERA.find(b => sinTildes(b).startsWith(q) || q.includes(sinTildes(b)));
   const hayBarrioDentro = ZONA.barrios.some(b => sinTildes(b).startsWith(q));
   if (fuera && !hayBarrioDentro) errorZona(`${fuera} queda fuera de los barrios que cubrimos (${ZONA.texto}). Probá con un lugar de esa zona.`);
-  else if (!sugerencias.length) errorZona("No encontramos ese lugar en la zona que cubrimos. Probá con otro hotspot o estación.");
+  else if (!sugerencias.length) errorZona("No encontramos ese lugar en la zona que cubrimos. Probá con otro espacio cultural o estación.");
   lista.innerHTML = sugerencias.map((s, i) => `<li><button type="button" data-i="${i}">${esc(s.nombre)}<small>${esc(s.detalle)}</small></button></li>`).join("");
   lista.hidden = !sugerencias.length;
 });
@@ -538,17 +538,17 @@ function aviso(texto) {
 const MAX_DESTINOS = 5;
 // (Ya no hay botón "+" / "−" en las tarjetas: un lugar sumado se marca con el borde azul de su tarjeta; se suma desde su ficha o desde Explorar.)
 const botonMas = () => "";
-/** Hotspots que acabás de sumar desde otra pantalla: al volver a Inicio, su ticket del talonario se corta con animación. */
+/** Espacios culturales que acabás de sumar desde otra pantalla: al volver a Inicio, su ticket del talonario se corta con animación. */
 const cortesPendientes = new Set();
 const claseSumado = id => estado.destinos.includes(id) ? " sumado" : "";
-/** Botón de texto para sumar el hotspot al recorrido (tarjetas de Explorar). Hace lo mismo que el "+": suma o quita. */
+/** Botón de texto para sumar el espacio cultural al recorrido (tarjetas de Explorar). Hace lo mismo que el "+": suma o quita. */
 const botonAgregar = id => { const sumado = estado.destinos.includes(id);
   return `<button class="agregar-rec" type="button" data-id="${id}" aria-pressed="${sumado}">${sumado ? "En tu recorrido" : "Agregar al recorrido"}</button>`; };
 document.addEventListener("click", e => {
   const b = e.target.closest(".mas, .agregar-rec"); if (!b) return;
   const id = Number(b.dataset.id), i = estado.destinos.indexOf(id), l = porId(id);
   if (i >= 0) { estado.destinos.splice(i, 1); aviso(`${l.nombre} salió de tu recorrido.`); }
-  else if (estado.destinos.length >= MAX_DESTINOS) { aviso(`Podés sumar hasta ${MAX_DESTINOS} hotspots.`); return; }
+  else if (estado.destinos.length >= MAX_DESTINOS) { aviso(`Podés sumar hasta ${MAX_DESTINOS} espacios culturales.`); return; }
   else { estado.destinos.push(id); plan.modo = "destino"; aviso(`${l.nombre} sumado (${estado.destinos.length}). Mirá tu ruta en Pedalear.`); }
   plan.tramos = null; guardarEstado(); pintarCaja();
   $$(`[data-lugar="${id}"]`).forEach(c => c.classList.toggle("sumado", estado.destinos.includes(id)));
@@ -617,11 +617,11 @@ function pintarActividad(id) {
   if (l) ver.href = `#lugar/${l.id}`;
   $("#act-ficha").innerHTML = bloquesFicha({ sinopsis: a.sinopsis, quienes: a.artistas, tituloQuienes: "Quiénes participan", desde: a.trayectoria,
     tituloDesde: "Desde cuándo", curioso: a.dato_curioso, url: a.url_oficial, aConfirmar: !a.ficha_verificada || a.estado !== "verificada" })
-    || `<p class="nota">Estamos sumando más información de esta actividad. Mientras tanto, mirá el hotspot o consultá con ellos antes de ir.</p>`;
+    || `<p class="nota">Estamos sumando más información de esta actividad. Mientras tanto, mirá el espacio cultural o consultá con ellos antes de ir.</p>`;
   const sumar = $("#act-sumar");
   sumar.hidden = !l;
   if (l) {
-    sumar.textContent = "Sumar el hotspot al recorrido";
+    sumar.textContent = "Sumar el espacio cultural al recorrido";
     sumar.onclick = () => {
       if (!estado.destinos.includes(l.id) && estado.destinos.length < MAX_DESTINOS) { estado.destinos.push(l.id); cortesPendientes.add(l.id); }
       plan.modo = "destino"; plan.tramos = null; guardarEstado(); aviso(`${l.nombre} se sumó a tu recorrido.`); volver();   // vuelve a donde estabas
@@ -629,7 +629,7 @@ function pintarActividad(id) {
   }
 }
 // ---------- 13 · Pasaporte cultural ----------
-// Un sello por cada lugar visitado, en la página de su barrio. Los hotspots que faltan aparecen como huecos para descubrir.
+// Un sello por cada lugar visitado, en la página de su barrio. Los espacios culturales que faltan aparecen como huecos para descubrir.
 // El dibujo de cada sello se carga en img/sellos/<id>.png y se avisa en data/sellos.js; mientras tanto se usa la forma base.
 const TINTAS = ["#000", "#000", "#000", "#000", "#000"];   // las de la paleta, una por categoría
 const iniciales = nombre => nombre.replace(/\([^)]*\)/g, "").split(/\s+/).filter(w => w && !/^(de|del|la|el|los|las|y|en)$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -683,7 +683,7 @@ function pintarPasaporte() {
   visitados.forEach(l => pagina(l).sellos.push(l));
   hotspots.filter(l => !vistos.has(l.id)).forEach(l => pagina(l).faltan.push(l));
   const deLosHotspots = hotspots.filter(l => vistos.has(l.id)).length;
-  $("#pasaporte-cuenta").textContent = `${visitados.length} ${visitados.length === 1 ? "sello" : "sellos"} · ${deLosHotspots} de ${hotspots.length} hotspots`;
+  $("#pasaporte-cuenta").textContent = `${visitados.length} ${visitados.length === 1 ? "sello" : "sellos"} · ${deLosHotspots} de ${hotspots.length} espacios culturales`;
   const con = [...paginas.values()].filter(p => p.sellos.length + p.faltan.length);
   const hojas = [`<div class="pas-hoja" data-i="0"><div class="pas-cara pas-frente pas-tapa" aria-label="Tapa del pasaporte">
       <div class="pas-tapa-arriba">${PERSONAJES.portada()}
@@ -825,7 +825,7 @@ function pintarEstacionesHome() {
     : "Sin datos en vivo por ahora: los colores son una estimación según el día y la hora. Tocá una estación para ver el detalle.";
 }
 
-/** Lugares (hotspots) de tus intereses a 5 km o menos, como círculos rosas sobre el mapa. En "Elegí tu punto de partida" el popup ofrece salir desde ahí. */
+/** Lugares (espacios culturales) de tus intereses a 5 km o menos, como círculos rosas sobre el mapa. En "Elegí tu punto de partida" el popup ofrece salir desde ahí. */
 const marcasLugares = new Map();                                      // mapa → marcadores
 function pintarLugaresEn(mapa, paraSalir = false) {
   if (!mapa || !window.maplibregl) return;
@@ -835,7 +835,7 @@ function pintarLugaresEn(mapa, paraSalir = false) {
     const el = document.createElement("button"); el.type = "button"; el.className = "lugar-pin"; el.dataset.grupo = grupoDe(l.categoria); el.setAttribute("aria-label", l.nombre);
     el.addEventListener("click", ev => {
       ev.stopPropagation();
-      const accion = paraSalir ? `<button type="button" class="popup-salir">Salir desde acá</button>` : `<a href="#lugar/${l.id}">Ver hotspot</a>`;
+      const accion = paraSalir ? `<button type="button" class="popup-salir">Salir desde acá</button>` : `<a href="#lugar/${l.id}">Ver espacio cultural</a>`;
       const popup = new maplibregl.Popup({ offset: 14 }).setLngLat([l.lon, l.lat]).setHTML(`<strong>${esc(l.nombre)}</strong><br>${esc(l.categoria)}<br>${accion}`).addTo(mapa);
       popup.getElement().querySelector(".popup-salir")?.addEventListener("click", () => { popup.remove(); elegirPunto({ lat: l.lat, lon: l.lon }, l.nombre); });
     });
@@ -869,7 +869,7 @@ function aplicarVista(mapa, de, hoja) {
 /** Inicio y Explorar son el MISMO mapa: usan siempre el mismo margen inferior (la mitad de la pantalla), sin importar cuánto suba o baje la caja de encima. */
 const paddingMapaCompartido = () => ({ top: 0, left: 0, right: 0, bottom: Math.round(altoPantalla() * 0.5) });
 
-// ---------- Capas del mapa: Estaciones EcoBici y Hotspots (arrancan activas; sin ninguna el mapa queda limpio) ----------
+// ---------- Capas del mapa: Estaciones EcoBici y Espacios culturales (arrancan activas; sin ninguna el mapa queda limpio) ----------
 const capas = { estaciones: true, hotspots: true };
 function aplicarCapas() {
   const app = $(".app");
@@ -950,7 +950,7 @@ async function pintarParaVos() {
   const dibujar = (lista, nota) => {
     cont.innerHTML = lista.map(l => tarjetaLugarHTML({ lugar: l, etiqueta: "CERCA TUYO", titulo: l.nombre,
       metas: [`${fmtKm(desdeOrigen(l))} · ${l.barrio}`], textoSinImagen: l.categoria })).join("")
-      || `<p class="nota">No hay hotspots de tus intereses a menos de 5 km.</p>`;
+      || `<p class="nota">No hay espacios culturales de tus intereses a menos de 5 km.</p>`;
     origen.textContent = nota;
   };
   if (!candidatos.length) { dibujar([], ""); return; }
@@ -989,9 +989,9 @@ async function pintarTendencias() {
           <span>${t.personas} persona${t.personas === 1 ? "" : "s"} · últimos 7 días</span><span>a ${fmtKm(desdeOrigen(l))}</span></div>
         <button type="button" class="tk-usar">✂ Cortar y sumar</button>
       </div></div>`;
-  }).join("") || `<p class="nota">Todavía no hay visitas esta semana. Cuando alguien inicie un recorrido, sus hotspots aparecen acá.</p>`;
+  }).join("") || `<p class="nota">Todavía no hay visitas esta semana. Cuando alguien inicie un recorrido, sus espacios culturales aparecen acá.</p>`;
   nota.textContent = !lista.length ? "" : origen === "servidor"
-    ? "Personas distintas que iniciaron un recorrido con ese hotspot, de hoy a 7 días atrás. Se actualiza todos los días."
+    ? "Personas distintas que iniciaron un recorrido con ese espacio cultural, de hoy a 7 días atrás. Se actualiza todos los días."
     : "Sin conexión con el servidor: se muestran solo tus visitas de los últimos 7 días.";
   efectoTalonario();
   [...cortesPendientes].forEach(id => {
@@ -1012,11 +1012,11 @@ function efectoTalonario() {
   if (!cont._efecto) { let q = 0; cont.addEventListener("scroll", () => { cancelAnimationFrame(q); q = requestAnimationFrame(mover); }, { passive: true }); cont._efecto = true; }
   mover(); setTimeout(mover, 300);
 }
-// Talonario: tocar el ticket abre el hotspot; solo el botón "Cortar y sumar" lo corta (y lo suma al recorrido). Queda solo el número; tocarlo lo devuelve.
+// Talonario: tocar el ticket abre el espacio cultural; solo el botón "Cortar y sumar" lo corta (y lo suma al recorrido). Queda solo el número; tocarlo lo devuelve.
 function alternarEnRecorrido(id) {
   const l = porId(id), i = estado.destinos.indexOf(id);
   if (i >= 0) { estado.destinos.splice(i, 1); aviso(`${l.nombre} salió de tu recorrido.`); }
-  else if (estado.destinos.length >= MAX_DESTINOS) { aviso(`Podés sumar hasta ${MAX_DESTINOS} hotspots.`); return null; }
+  else if (estado.destinos.length >= MAX_DESTINOS) { aviso(`Podés sumar hasta ${MAX_DESTINOS} espacios culturales.`); return null; }
   else { estado.destinos.push(id); plan.modo = "destino"; aviso(`${l.nombre} sumado (${estado.destinos.length}). Mirá tu ruta en Pedalear.`); }
   plan.tramos = null; guardarEstado(); pintarCaja();
   return estado.destinos.includes(id);
@@ -1041,7 +1041,7 @@ $("#tendencias").addEventListener("click", e => {
     return;
   }
   if (esta) { if (e.target.closest(".tk-stub")) { alternarEnRecorrido(id); t.classList.remove("sumado"); } return; }   // solo el número: tocarlo devuelve el ticket
-  location.hash = `lugar/${id}`;                                       // el resto del ticket: abre el hotspot
+  location.hash = `lugar/${id}`;                                       // el resto del ticket: abre el espacio cultural
 });
 $("#tendencias").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("tk")) { e.preventDefault(); location.hash = `lugar/${e.target.dataset.id}`; } });
 // ---------- 04 · Explorar ----------
@@ -1063,7 +1063,7 @@ function pintarExplorar({ masLugares = false } = {}) {
   if (filtros.cerca) lista = lista.filter(l => desdeOrigen(l) <= 5);
   lista.sort((a, b) => desdeOrigen(a) - desdeOrigen(b));
   const mostrados = lista.slice(0, limite);
-  $("#cantidad").textContent = lista.length > mostrados.length ? `Mostrando ${mostrados.length} de ${lista.length} hotspots` : `${lista.length} hotspots`;
+  $("#cantidad").textContent = lista.length > mostrados.length ? `Mostrando ${mostrados.length} de ${lista.length} espacios culturales` : `${lista.length} espacios culturales`;
   $("#lista-lugares").innerHTML = mostrados.map((l, i) => `
     <div class="tarjeta-apilada con-acciones ${COLORES[i % COLORES.length]}${claseSumado(l.id)}" data-lugar="${l.id}" data-grupo="${grupoDe(l.categoria)}"${l.img ? ` style="--img:url('${fotoUrl(l)}')"` : ""}>
       <a class="enlace-card" href="#lugar/${l.id}">
@@ -1071,12 +1071,12 @@ function pintarExplorar({ masLugares = false } = {}) {
         <span>${esc(l.categoria)} · ${fmtKm(desdeOrigen(l))} · ${esc(l.barrio)}</span>
       </a>
       <div class="acciones-card">
-        <a class="ver" href="#lugar/${l.id}">Ver hotspot</a>
+        <a class="ver" href="#lugar/${l.id}">Ver espacio cultural</a>
         ${botonAgregar(l.id)}
       </div>
     </div>`).join("");
   $("#ver-mas").hidden = lista.length <= mostrados.length;
-  $("#ver-mas").textContent = `Ver más hotspots (${Math.min(MAX_LISTA, lista.length - mostrados.length)} más)`;
+  $("#ver-mas").textContent = `Ver más espacios culturales (${Math.min(MAX_LISTA, lista.length - mostrados.length)} más)`;
   $$("#filtros .chip").forEach(c => { c.classList.toggle("activo", filtros[c.dataset.filtro]); c.setAttribute("aria-pressed", filtros[c.dataset.filtro]); });
   medirFoco();
   pintarMapaExplorar();                         // mismo mapa que el Inicio: no depende de la lista
@@ -1155,7 +1155,7 @@ function pintarHorarios(l) {
   const cont = $("#detalle-horarios"), h = HOR.interpretar(l.horario);
   const fuente = [l.cerrado ? `Cerrado: ${esc(l.cerrado)}.` : "", l.fuente_horario ? `Fuente: ${esc(l.fuente_horario)}.` : ""].filter(Boolean).join(" ");
   const pie = `<p class="horarios-nota">${fuente} Verificá horarios antes de salir.</p>`;
-  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">Este hotspot no tiene horario cargado.</p>${pie}`; return; }
+  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">Espacio al aire libre, sin horario de acceso.</p>${pie}`; return; }
   if (!h.ok || h.dudoso) {
     cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">${esc(l.horario)}</p>
       <p class="horarios-nota">No pudimos ordenar este horario con certeza, así que lo mostramos tal como figura en los datos.</p>${pie}`;
@@ -1208,12 +1208,12 @@ function buscarPuntos(q, { estaciones = true, excluir = [] } = {}) {
 }
 function listaSugerencias(ul, items) {
   ul.innerHTML = items.map((s, i) => `<li><button type="button" data-i="${i}">${esc(s.nombre)}<small>${esc(s.detalle)}</small></button></li>`).join("")
-    || `<li><small style="padding:10px 14px">No encontramos ese hotspot.</small></li>`;
+    || `<li><small style="padding:10px 14px">No encontramos ese espacio cultural.</small></li>`;
   ul.hidden = false;
 }
 
 // ---------- 05 · Mi ruta en bici (la pestaña Pedalear) ----------
-// Los hotspots que sumás con «Agregar al recorrido» (Explorar, Inicio, fichas) se ven acá como una ruta: tiempo, distancia,
+// Los espacios culturales que sumás con «Agregar al recorrido» (Explorar, Inicio, fichas) se ven acá como una ruta: tiempo, distancia,
 // mapa, itinerario e impacto. La ruta la arma el mismo motor de siempre (armarRecorrido: IA para elegir estaciones y trazados,
 // ruteo por calles). «Iniciar pedaleo con GPS» arranca la guía paso a paso (pantalla "recorrido").
 let mapaMiRuta = null, calculando = 0, editandoParadas = false;
@@ -1236,7 +1236,7 @@ function mostrarEstacionesRetiro() {
   const cerca = PRED.estacionesCerca(ORIGEN, "bicis", new Date(), 0, RADIO_ESTACION_KM, 3), caja = $("#miruta-estaciones");
   $("#miruta-resultado").hidden = true; $("#miruta-iniciar").disabled = true; $("#chip-ciclo").hidden = true; $("#chip-bicis").hidden = true;
   $("#botones-ruta").hidden = true;                                     // los botones de iniciar aparecen cuando ya está elegida la estación
-  pintarMapaEstaciones(cerca);                                         // el mapa de fondo muestra tu salida, las tres estaciones y tus hotspots
+  pintarMapaEstaciones(cerca);                                         // el mapa de fondo muestra tu salida, las tres estaciones y tus espacios culturales
   if (!cerca.length) { caja.hidden = true; $("#miruta-estado").textContent = "No hay estaciones EcoBici a 700 m de tu salida."; $("#miruta-estado").hidden = false; return; }
   $("#miruta-estado").hidden = true; caja.hidden = false;
   $("#miruta-estaciones-lista").innerHTML = cerca.map(e => `<li><label class="estacion-op"><span class="icono-circulo">${ICONOS.bici}</span>
@@ -1338,7 +1338,7 @@ function prepararMapaMiRuta() {
     mapaMiRuta.resize(); marcaMiRuta.setLngLat([ORIGEN.lon, ORIGEN.lat]);
     aplicarVista(mapaMiRuta, "ruta", hojaPlanificar);                          // la vista que dejaste en Inicio o Explorar
   }
-  pintarEstacionesEn(mapaMiRuta); atenuarEstacionesLejanas(); aplicarCapas();   // hotspots: solo los elegidos, que se pintan numerados
+  pintarEstacionesEn(mapaMiRuta); atenuarEstacionesLejanas(); aplicarCapas();   // espacios culturales: solo los elegidos, que se pintan numerados
 }
 /** Estaciones a más de 0,5 km del punto de partida y de las paradas: con baja opacidad. */
 function atenuarEstacionesLejanas() {
@@ -1364,7 +1364,7 @@ function ponerLineasRuta(d) {
 }
 function limpiarMarcasRuta() { marcasRuta.forEach(x => x.remove()); marcasRuta = []; }
 
-/** Mientras se elige la estación: el mapa muestra las tres opciones y los hotspots sumados (numerados). */
+/** Mientras se elige la estación: el mapa muestra las tres opciones y los espacios culturales sumados (numerados). */
 function pintarMapaEstaciones(cerca) {
   prepararMapaMiRuta(); if (!mapaMiRuta) return;
   limpiarMarcasRuta(); ponerLineasRuta(null); atenuarEstacionesLejanas();
@@ -1390,7 +1390,7 @@ function pintarMapaMiRuta(d) {
     el.classList.remove("estimado");
     marcasRuta.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(mapaMiRuta));
   }));
-  plan.ids.map(porId).forEach((l, i) => {                                           // hotspots: círculos numerados
+  plan.ids.map(porId).forEach((l, i) => {                                           // espacios culturales: círculos numerados
     const pin = document.createElement("div"); pin.className = "pin"; pin.textContent = i + 1; pin.style.background = "#000";
     marcasRuta.push(new maplibregl.Marker({ element: pin }).setLngLat([l.lon, l.lat]).addTo(mapaMiRuta));
   });
@@ -1520,7 +1520,7 @@ async function armarRecorrido({ vista = "recorrido" } = {}) {
   $("#propuesta-texto").textContent = ""; $("#paradas").innerHTML = ""; $("#referencias").hidden = true;
   const lista = candidatos(), elegidos = obligatorios().map(l => l.id);
   const cuantos = elegidos.length || lugaresPorTiempo(plan.minutos);
-  if (!lista.length) { $("#recorrido-resumen").textContent = "No hay hotspots con esos filtros. Probá con más distancia."; return; }
+  if (!lista.length) { $("#recorrido-resumen").textContent = "No hay espacios culturales con esos filtros. Probá con más distancia."; return; }
 
   // 1) Opciones reales para que la IA elija: estaciones vigentes para retirar y para devolver cerca de cada lugar
   const retiros = PRED.estacionesCerca(ORIGEN, "bicis", ahora, 0, RADIO_ESTACION_KM, 3);
@@ -1558,12 +1558,12 @@ Respondé en JSON: {"ids":[ids en orden de visita],"retiro":número,"devolucion"
     const base = [...elegidos.map(porId), ...lista.filter(l => !elegidos.includes(l.id))].slice(0, cuantos);
     ids = ordenarPorCercania(base).map(l => l.id); retiro = retiros[0];
     ids.forEach(id => { devol[id] = devoluciones[id][0]; });
-    texto = `Te proponemos ${ids.map(id => porId(id).nombre).join(", ")}${elegidos.length ? ", los hotspots que elegiste" : ", los más cercanos a tus intereses"}.`;
+    texto = `Te proponemos ${ids.map(id => porId(id).nombre).join(", ")}${elegidos.length ? ", los espacios culturales que elegiste" : ", los más cercanos a tus intereses"}.`;
   }
   if (sesion !== armando) return;
   if (plan.retiroElegido) retiro = retiros.find(e => e.numero === plan.retiroElegido) || retiro;   // la estación que elegiste en Mi ruta
   ids = ids.filter(id => devol[id]);               // un lugar sin estación de devolución cerca no se puede hacer en bici
-  if (!ids.length) { $("#recorrido-resumen").textContent = "Esos hotspots no tienen estación EcoBici cerca."; return; }
+  if (!ids.length) { $("#recorrido-resumen").textContent = "Esos espacios culturales no tienen estación EcoBici cerca."; return; }
 
   // 3) Tramos: a pie hasta la estación, en bici entre estaciones, a pie hasta el lugar
   const tramos = armarTramos(ids.map(porId), retiro, devol, ahora, plan.hasta);
@@ -1683,7 +1683,7 @@ function pintarRecorrido() {
       <span data-disp="retiro" data-i="${i}">Retiro: ${esc(t.retiro.nombre)} · ${esc(dispTexto(t.retiro, "bicis"))}</span>
       <span data-disp="devolucion" data-i="${i}">Devolución: ${esc(t.devolucion.nombre)} · ${esc(dispTexto(t.devolucion, "anclajes"))}</span></div>`;
   });
-  $("#paradas").innerHTML = resumen.join("") || `<div class="tarjeta-apilada noche"><strong>Todo a pie</strong><span>Los hotspots quedan a menos de ${CAMINATA_MAX_M} m.</span></div>`;
+  $("#paradas").innerHTML = resumen.join("") || `<div class="tarjeta-apilada noche"><strong>Todo a pie</strong><span>Los espacios culturales quedan a menos de ${CAMINATA_MAX_M} m.</span></div>`;
 
   if (guia.tramos !== plan.tramos) prepararGuia();   // recorrido nuevo: se arma la guía (y la IA redacta las instrucciones)
   pintarPaso();
@@ -1829,7 +1829,7 @@ function registrarPunto(yo, precision) {
   if (rec.track.length < 4000) rec.track.push([+yo.lat.toFixed(6), +yo.lon.toFixed(6), Date.now()]);
   if (rec.track.length % 15 === 0) guardarEstado();
 }
-/** Al terminar: arma el ticket con los hotspots que la persona sumó y llegó a visitar, y lo guarda para el perfil. */
+/** Al terminar: arma el ticket con los espacios culturales que la persona sumó y llegó a visitar, y lo guarda para el perfil. */
 function crearTicketDelRecorrido() {
   const u = estado.ultimo, rec = estado.rec; if (!u || !rec) return;
   const idx = guia.pasos.map((p, i) => (p.tipo === "lugar" || p.tipo === "final") ? i : -1).filter(i => i >= 0);
@@ -1923,7 +1923,7 @@ $("#recalcular").addEventListener("click", () => {
   if (!guia.ultimaPos) return;
   const hechos = plan.ids.slice(0, guia.pasos.slice(0, guia.i).filter(p => p.tipo === "lugar").length);   // lugares por los que ya pasaste
   const faltan = estado.destinos.filter(id => !hechos.includes(id));
-  if (plan.modo === "destino" && !faltan.length) { aviso("Ya pasaste por todos tus hotspots: terminá el recorrido."); return; }
+  if (plan.modo === "destino" && !faltan.length) { aviso("Ya pasaste por todos tus espacios culturales: terminá el recorrido."); return; }
   estado.destinos = faltan; guardarEstado();
   fijarOrigen({ nombre: "Tu ubicación actual", ...guia.ultimaPos });
   pausarGuia(); guia.recalculando = true; plan.tramos = null;
@@ -1960,7 +1960,7 @@ function pintarCierre() {
     vibrar([30, 80, 30]);
   }
 }
-/** Calificación de un hotspot: { lugar (1 a 5), chips, omitido }. Las guardadas con el formato anterior siguen valiendo como "lugar". */
+/** Calificación de un espacio cultural: { lugar (1 a 5), chips, omitido }. Las guardadas con el formato anterior siguen valiendo como "lugar". */
 function calificacionDe(id) {
   const c = estado.calificaciones[id];
   return typeof c === "number" ? { lugar: c, experiencia: 0, chips: [] } : { lugar: c?.lugar || 0, experiencia: c?.experiencia || 0, chips: c?.chips || [], omitido: !!c?.omitido };

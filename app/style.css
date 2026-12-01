@@ -1727,7 +1727,6 @@ html body .hoja-scroll, html body .hoja-desliz .ficha, html body .hoja-desliz .p
 /* Carruseles: las fotos con su color original */
 .tarjeta-lugar .foto, .tarjeta-apilada .foto, .carrusel .foto { filter: none !important; }
 /* Perfil: sin flecha; las imágenes con un azul encima (como la ficha de los museos) */
-#perfil .tarjeta-lugar .foto { background-color: #3B82F6; background-blend-mode: luminosity; }
 
 /* =====================================================================================================
    Ticket de fin de recorrido · mismo lenguaje que la ficha del hotspot: foto en duotono, panel de color y tipografía grande
@@ -2162,3 +2161,9 @@ html body .stats-ruta span { display: block; font-size: 12px; font-weight: 400; 
 .avatar-op.avatar-subir { background: #fff; border-style: dashed; border-radius: 999px; width: auto; padding: 0 18px; height: 44px; }
 .avatar-listo { font-size: 13px; }
 .perfil-foto.avatar { background-size: contain; background-position: center 78%; background-blend-mode: normal; filter: none; }
+
+/* lo seleccionado: borde azul, más grueso (no negro) */
+html body .tarjeta-lugar.sumado, html body .tarjeta-lugar[data-grupo].sumado, html body .apiladas .tarjeta-apilada.sumado { border: 3px solid var(--accion); }
+html body .estacion-op:has(input:checked) { box-shadow: none !important; outline: 3px solid var(--accion); outline-offset: -3px; border-radius: 14px; }
+html body .chip.activo, html body .capa[aria-pressed="true"] { border-color: var(--accion); outline: 2px solid var(--accion); outline-offset: 0; }
+html body .pt-scale button[aria-pressed="true"], html body .pt-chips button[aria-pressed="true"] { border: 3px solid var(--accion); background: #000; color: #fff; }

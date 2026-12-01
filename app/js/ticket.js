@@ -1,5 +1,5 @@
 // Ticket de fin de recorrido: comprobante coleccionable con lo que la persona pedaleó y visitó, y un beneficio con QR (ficticio).
-// Todo sale del recorrido real: track GPS, hora de inicio y fin, y los hotspots que sumó a su recorrido.
+// Todo sale del recorrido real: track GPS, hora de inicio y fin, y los espacios culturales que sumó a su recorrido.
 // app.js le pasa sus utilidades con TICKET.config({ porId, fotoUrl, grupoDe, esc, estiloMapa, co2PorKm, aMetros }).
 (function () {
   let C = {};
@@ -44,7 +44,7 @@
   /**
    * Arma el ticket de un recorrido terminado.
    * `rec`: { inicio, track: [[lat, lon, t]…], ruta: [[lon, lat]…] (la planificada, por si no hubo GPS) }
-   * `visitados`: [{ id, dwellMin }] solo hotspots que la persona sumó a su recorrido.
+   * `visitados`: [{ id, dwellMin }] solo espacios culturales que la persona sumó a su recorrido.
    */
   function crear({ rec, visitados, numero, fin }) {
     const gps = (rec.track || []).map(p => [p[1], p[0]]);

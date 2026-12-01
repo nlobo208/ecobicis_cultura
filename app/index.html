@@ -27,7 +27,7 @@
   <!-- Capas del mapa (Ubicación, Inicio y Explorar): sin ninguna activa el mapa queda limpio -->
   <div class="filtro-mapa" id="filtro-mapa" role="group" aria-label="Qué mostrar en el mapa" hidden>
     <button type="button" class="capa" data-capa="estaciones" aria-pressed="true"><i class="cuadrado-est" aria-hidden="true"></i>Estaciones EcoBici</button>
-    <button type="button" class="capa" data-capa="hotspots" aria-pressed="true"><i class="circulo-hot" aria-hidden="true"></i>Hotspots</button>
+    <button type="button" class="capa" data-capa="hotspots" aria-pressed="true"><i class="circulo-hot" aria-hidden="true"></i>Espacios culturales</button>
   </div>
   <button class="atras" id="atras" type="button" aria-label="Volver" hidden><svg class="ico-flecha atras-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6,12L8,7.4L9.4,6l6,6l-6,6L8,16.6L12.6,12Z"/></svg></button>
 
@@ -84,7 +84,7 @@
         <p class="sub">¿Desde dónde vas a pedalear hoy?</p>
         <div class="buscador">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-          <input id="buscar-origen" type="search" placeholder="Plaza Italia, Obelisco, MALBA…" autocomplete="off" aria-label="Buscar una estación o un hotspot">
+          <input id="buscar-origen" type="search" placeholder="Plaza Italia, Obelisco, MALBA…" autocomplete="off" aria-label="Buscar una estación o un espacio cultural">
           <button type="button" class="borrar" id="borrar-origen" aria-label="Borrar la búsqueda" hidden>✕</button>
         </div>
         <ul class="sugerencias" id="sugerencias" hidden></ul>
@@ -116,7 +116,7 @@
         <input id="acc-nombre" type="text" maxlength="24" placeholder="Casa, Trabajo, Taller…" autocomplete="off">
       </label>
       <label class="campo-texto">Dónde queda
-        <input id="acc-buscar" type="search" placeholder="Buscá una estación o un hotspot" autocomplete="off">
+        <input id="acc-buscar" type="search" placeholder="Buscá una estación o un espacio cultural" autocomplete="off">
       </label>
       <ul class="sugerencias" id="acc-sug" hidden></ul>
       <button class="tarjeta-accion" id="acc-ubicacion" type="button">
@@ -169,7 +169,7 @@
                 <li><i style="background:var(--n-baja)"></i>1–35 %</li>
                 <li><i style="background:var(--n-media)"></i>36–70 %</li>
                 <li><i style="background:var(--n-alta)"></i>71–100 %</li>
-                <li><i class="cuadrado"></i>Hotspots</li>
+                <li><i class="cuadrado"></i>Espacios culturales</li>
                 <li><i class="linea-ciclo"></i>Ciclovía</li>
               </ul>
             </div>
@@ -192,7 +192,7 @@
 
   <!-- 04 · Explorar -->
   <section class="pantalla con-hoja" id="explorar">
-    <div class="mapa-fondo" id="mapa-explorar" aria-label="Mapa con los hotspots de la lista"></div>
+    <div class="mapa-fondo" id="mapa-explorar" aria-label="Mapa con los espacios culturales de la lista"></div>
     <div class="hoja-desliz" id="hoja-explorar" data-abierta="75" data-cerrada="50">
       <button class="agarre" type="button" aria-label="Subir o bajar el panel"><span></span></button>
       <div class="hoja-scroll">
@@ -208,9 +208,9 @@
           <button class="chip" data-filtro="gastro" aria-pressed="false">Gastronomía</button>
           <button class="chip" data-filtro="cultura" aria-pressed="false">Espacios culturales</button>
         </div>
-        <h2 id="cantidad">0 hotspots</h2>
+        <h2 id="cantidad">0 espacios culturales</h2>
         <div class="apiladas foco" id="lista-lugares"></div>
-        <button class="fila-opcion agregar" id="ver-mas" type="button" hidden>Ver más hotspots</button>
+        <button class="fila-opcion agregar" id="ver-mas" type="button" hidden>Ver más espacios culturales</button>
       </div>
     </div>
   </section>
@@ -225,11 +225,11 @@
       <div class="hoja-scroll">
         <h1>Mi ruta en bici</h1>
 
-        <!-- Sin hotspots sumados todavía -->
+        <!-- Sin espacios culturales sumados todavía -->
         <div class="ruta-vacia" id="miruta-vacia" hidden>
-          <strong>Todavía no sumaste hotspots</strong>
-          <p>Explorá la ciudad y tocá «Agregar al recorrido» en los hotspots que quieras visitar: acá vas a ver tu ruta.</p>
-          <a class="boton" href="#explorar">Explorar hotspots</a>
+          <strong>Todavía no sumaste espacios culturales</strong>
+          <p>Explorá la ciudad y tocá «Agregar al recorrido» en los espacios culturales que quieras visitar: acá vas a ver tu ruta.</p>
+          <a class="boton" href="#explorar">Explorar espacios culturales</a>
         </div>
 
         <div id="miruta-contenido" hidden>
@@ -248,7 +248,7 @@
             </div>
             <h2>Itinerario del circuito</h2>
             <ol class="itinerario" id="itinerario"></ol>
-            <button class="boton compacto sumar-mas" id="miruta-sumar-mas" type="button" hidden>Sumar otro hotspot</button>
+            <button class="boton compacto sumar-mas" id="miruta-sumar-mas" type="button" hidden>Sumar otro espacio cultural</button>
             <h2>Impacto de tu salida</h2>
             <div class="impacto">
               <div class="impacto-verde"><span class="etiqueta">Huella verde</span><strong id="impacto-co2">–</strong><small>de CO₂ evitado frente a hacer el trayecto en auto (estimación)</small></div>
@@ -373,7 +373,7 @@
       <div class="pas-nav"><span id="pasaporte-cuenta"></span></div>
       <h2>Tus preferidos</h2>
       <div class="carrusel" id="preferidos"></div>
-      <p class="nota" id="preferidos-vacio" hidden>Todavía no marcaste ninguno. Tocá el ♡ en un hotspot para guardarlo acá.</p>
+      <p class="nota" id="preferidos-vacio" hidden>Todavía no marcaste ninguno. Tocá el ♡ en un espacio cultural para guardarlo acá.</p>
       <h2>Tus intereses</h2>
       <div class="chips" id="mis-intereses"></div>
       <p class="nota"><a href="#intereses">Editar intereses →</a></p>
@@ -404,7 +404,7 @@
     <!-- Arriba: franja blanca con volver y guardar -->
     <div class="detalle-barra">
       <button class="redondo izq" id="atras-lugar" type="button" aria-label="Volver"><svg class="ico-flecha atras-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6,12L8,7.4L9.4,6l6,6l-6,6L8,16.6L12.6,12Z"/></svg></button>
-      <button class="redondo der" id="guardar-lugar" aria-label="Guardar hotspot">♡</button>
+      <button class="redondo der" id="guardar-lugar" aria-label="Guardar espacio cultural">♡</button>
     </div>
     <!-- Centro: un solo bloque de color con lo principal -->
     <div class="detalle-bloque" id="detalle-bloque">
@@ -444,7 +444,7 @@
     <div class="ficha detalle-caja">
       <div id="act-meta"></div>
       <div id="act-ficha"></div>
-      <a class="boton contorno" id="act-ver" href="#" hidden>Ver hotspot</a>
+      <a class="boton contorno" id="act-ver" href="#" hidden>Ver espacio cultural</a>
     </div>
     <button class="boton fijo" id="act-sumar">Sumar al recorrido</button>
 </section>
