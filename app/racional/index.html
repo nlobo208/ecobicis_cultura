@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedalito, racional del proyecto</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#F7F4EC;--ink:#111;--mute:#5E6663;--aq:#A9C4C0;--bl:#2160D8;--lt:#4DB8EE;--em:#2160D8;--line:#D9D4C7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151918;--ink:#EEF1EF;--mute:#9AA6A2;--em:#6FB6F2;--line:#2B3330;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151918;--ink:#EEF1EF;--mute:#9AA6A2;--em:#6FB6F2;--line:#2B3330;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.7 Figtree,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+.brand{font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:clamp(44px,9vw,78px);line-height:1;letter-spacing:-.04em;font-weight:800;margin:28px 0 16px}
+.lead{font-size:20px;color:var(--mute);max-width:34em;margin:0}
+section{border-top:2px solid var(--ink);margin-top:64px;padding-top:24px}
+h2{font-size:clamp(28px,5vw,38px);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:0 0 20px}
+h2 em{font-style:normal;color:var(--em);margin-right:.45em}
+p{max-width:36em;margin:0 0 18px}
+.fig{margin:32px 0}
+.panel{background:var(--aq);color:#111;border-radius:4px;padding:24px;overflow:hidden}
+.panel.dk{background:#171C1B;color:#fff}
+.fig figcaption{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;font-size:14px;color:var(--mute);line-height:1.5;margin-top:10px}
+.rp{font:600 13px Figtree,sans-serif;background:none;color:var(--ink);border:1.5px solid var(--ink);border-radius:2px;padding:4px 12px;cursor:pointer;flex:none}
+.rp:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Figtree,system-ui,sans-serif;fill:currentColor;font-size:13px}
+svg .s{font-size:11px;fill-opacity:.72}
+svg .b{font-weight:800;font-size:15px}
+.n circle{transition:fill .3s}
+.n.on circle{fill:#2160D8}
+.n.on .num{fill:#fff}
+.ln{fill:none;stroke:currentColor;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1}
+.fd{opacity:0}
+.play .ln{animation:draw .9s var(--d,0s) ease forwards}
+.play .fd{animation:fade .6s var(--d,0s) ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+.kp{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 28px;margin-top:18px;padding-top:16px;border-top:1.5px solid #111}
+.kp small{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.4;margin-bottom:6px}
+.kp div span{display:inline-block;margin-right:18px;font-size:12px}
+.kp b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kp b.y{color:var(--bl)}
+.kp div{display:flex;gap:0 26px;flex-wrap:wrap;align-items:flex-end}
+.rg{fill:#2160D8;fill-opacity:.08;stroke:#2160D8;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.play .rg{animation:rg 1.2s .2s ease forwards}
+@keyframes rg{0%{opacity:1;stroke-dashoffset:1}100%{opacity:1;stroke-dashoffset:0}}
+.pin{opacity:0}
+.play .pin{animation:drop .5s 1.4s ease forwards}
+@keyframes drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+.api{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media (max-width:620px){.api,.kp{grid-template-columns:1fr}}
+.api h4{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.docks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.docks i{display:block;height:30px;border-radius:2px;background:rgba(255,255,255,.14);transition:background .4s}
+.docks i.on{background:#A9C4C0}
+.docks i.out{background:#4DB8EE}
+.tl{position:relative;height:3px;background:rgba(255,255,255,.25);margin:30px 0 8px}
+.tl b{position:absolute;left:0;top:-5px;width:13px;height:13px;border-radius:50%;background:#4DB8EE;margin-left:-6px}
+.tm{display:flex;justify-content:space-between;font-size:12px;opacity:.8}
+.clk{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.02em}
+pre{margin:0;font:600 14px/1.8 ui-monospace,Menlo,monospace;color:#fff;white-space:pre-wrap}
+pre u{text-decoration:none;border-radius:2px;padding:0 5px;transition:background .3s,color .3s}
+pre u.hit{background:#4DB8EE;color:#111}
+.br{display:grid;grid-template-columns:1.25fr 1.5fr;gap:6px 22px;padding:14px 0;border-top:1.5px solid #111}
+.br:first-child{border-top:0;padding-top:0}
+.br b{font-size:17px}
+.br small{display:block;font-size:12.5px;line-height:1.4;margin-top:2px;opacity:.8}
+.bb{background:rgba(0,0,0,.1);height:20px;align-self:center}
+.bb i{display:block;height:100%;width:0;background:var(--bl);transition:width 1.3s cubic-bezier(.2,.7,.2,1)}
+.bv{font-weight:800;font-size:20px}
+.bv small{display:inline;font-size:12px;font-weight:400;margin-left:6px}
+.bx{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px}
+.rw{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:13px 0;border-top:1px solid rgba(255,255,255,.2);opacity:0}
+.rw:first-child{border-top:0}
+.rw b{flex:none;background:#A9C4C0;color:#111;border-radius:2px;font-size:12px;padding:2px 10px}
+.play .rw{animation:fade .5s var(--d) ease forwards}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style></head><body><main>
+
+<div class="brand">Pedalito · CABA</div>
+<h1>Racional del proyecto</h1>
+<p class="lead">Por qué la herramienta es como es. Un recorrido por el problema, los datos, el modelo y las decisiones de diseño, con la participación de la IA en cada paso.</p>
+
+<section id="s1"><h2><em>1</em>Problema y contexto</h2>
+<p>Las ciudades generan una enorme cantidad de datos sobre cómo se mueve la gente. El Plan de Movilidad Sustentable 2030 de la Ciudad de Buenos Aires propone desarrollar los modos activos, expandir EcoBici y reforzar la red de ciclovías, y ese fue nuestro punto de partida. Trabajamos con los recorridos de EcoBici de 2024 en las comunas 1, 2, 4 y 14, donde conviven la mayor concentración de oferta cultural de la Ciudad y una de las redes de estaciones más densas.</p>
+<p>Los datos mostraron que EcoBici no se usa de una sola manera. La base original tenía más de 1,4 millones de recorridos y trabajamos con 1.274.080 viajes válidos, después de descartar los que tenían duraciones compatibles con errores de anclaje, es decir, bicis que no quedaron bien enganchadas al devolverlas y siguieron sumando tiempo. En días hábiles la mediana de duración es de 13,1 minutos (la mediana es el valor del medio, y a diferencia del promedio no se distorsiona por unos pocos viajes larguísimos). En fines de semana y feriados sube a 25,55 minutos. También aumenta del 7,8% al 17,3% la proporción de viajes que empiezan y terminan en la misma estación. Estas diferencias sugieren que, durante la semana, la bici se usa para llegar a un lugar y, los fines de semana, para pasear y explorar. Es una pista y no una prueba, porque los datos no registran el motivo del viaje.</p>
+
+<figure class="fig" data-k="f1"><div class="panel">
+<svg viewBox="0 0 680 290" role="img" aria-label="Distribución de los viajes por hora del día, días hábiles contra fines de semana y feriados"><g id="gx"></g>
+<rect id="bd" y="30" height="220" fill="currentColor" fill-opacity=".1"/><text class="s fd" id="bt" y="46" style="--d:.2s">Mañana</text>
+<path id="pw" class="ln" pathLength="1" stroke-width="3" style="--d:.2s"/><path id="pe" class="ln" pathLength="1" stroke="#2160D8" stroke-width="3" style="--d:.9s"/>
+<g class="fd" style="--d:1.8s"><circle cx="440" cy="18" r="5" fill="currentColor"/><text x="451" y="22">Días hábiles</text><circle cx="560" cy="18" r="5" fill="#2160D8"/><text x="571" y="22">Fines de semana y feriados</text></g></svg>
+<div class="kp"><div><small>Mediana de duración del viaje</small><span><b data-to="13.1" data-d="1" data-u=" min">0</b>días hábiles</span><span><b class="y" data-to="25.55" data-d="2" data-u=" min">0</b>fin de semana</span></div>
+<div><small>Viajes que empiezan y terminan en la misma estación</small><span><b data-to="7.8" data-d="1" data-u="%">0</b>días hábiles</span><span><b class="y" data-to="17.3" data-d="1" data-u="%">0</b>fin de semana</span></div></div></div>
+<figcaption><span>Figura 1. Parte de los viajes del período que ocurre en cada hora. La semana concentra la mañana, el fin de semana se reparte distinto. EcoBici 2024, comunas 1, 2, 4 y 14.</span><button class="rp">Repetir</button></figcaption></figure>
+
+<p>También hay diferencias entre territorios. La comuna 14 tiene una proporción mayor de viajes en fines de semana y feriados (22,9%) que la comuna 1 (13,3%), y concentra muchos viajes iniciados después de las 18 h.</p>
+<p>El problema que encontramos no es la falta de espacios culturales ni de medios para llegar a ellos, sino la desconexión entre ambos. Hoy quien quiere visitar un museo, un teatro o una galería consulta la agenda cultural en un lugar, el mapa en otro y las estaciones de EcoBici en una tercera app, y arma el recorrido por su cuenta. Caminando, la distancia se traduce en tiempo y cansancio. En auto hace falta tener uno y pagar estacionamiento. En transporte público se depende de frecuencias, paros y estado del servicio. El costo de planificar termina siendo mayor que las ganas de ir.</p>
+<p>Pedalito está pensado para residentes o turistas de 16 años o más (entre 16 y 17, acompañados por un adulto responsable) que pasean por esas comunas, consumen cultura de forma ocasional y tienen ventanas cortas de tiempo libre, como tardes de semana, fines de semana y feriados. La decisión que necesitan tomar es a dónde ir y cómo llegar en el tiempo que tienen.</p>
+<p>Nuestra mirada cambió durante el proyecto. Empezamos pensando en la Subsecretaría de Planificación de la Movilidad y la Seguridad Vial de GCBA como usuaria, con una hipótesis sobre dónde ampliar la red de EcoBici según la cercanía a subte y Metrobús y la conexión con ciclovías. Al analizar los datos entendimos que la conectividad con transporte masivo es un patrón estructural esperable en cualquier sistema de bicicletas públicas, así que la tomamos como supuesto de base y no como algo a testear. Con los hallazgos de uso recreativo, el usuario pasó a ser quien pasea por la ciudad, y la pregunta pasó a ser qué hace que una estación sea usada para descubrir y no solo para trasladarse.</p></section>
+
+<section id="s2"><h2><em>2</em>Hipótesis</h2>
+<p>En las comunas 1, 2, 4 y 14, las estaciones de EcoBici con al menos un espacio cultural de exhibición o escénico a menos de 300 metros registran una proporción mayor de viajes en fin de semana y feriados que las estaciones sin esa cercanía dentro de la misma comuna.</p>
+<p>A esa proporción le sumamos tres señales de uso recreativo, que son más viajes en la tarde-noche, más viajes de ida y vuelta desde la misma zona y mayor duración mediana. Comparamos siempre dentro de la misma comuna para que la diferencia no venga del barrio sino de la cercanía cultural, y usamos la cercanía a una ciclovía como variable de control, que quiere decir que la miramos aparte para que no confunda el resultado.</p>
+<p>La hipótesis asume que la conectividad con transporte masivo ya explica parte del uso, que 300 metros es una distancia razonable para caminar desde la estación y que los viajes de 2024 representan el uso habitual. No puede afirmar que la oferta cultural cause los viajes, solo que aparecen juntos, porque correlación no es causalidad. Tampoco puede afirmar que quien viaja haya visitado el espacio cultural, ni distinguir entre turistas y residentes.</p>
+<p><b>Resultado.</b> Todavía no tenemos un resultado concluyente. Al cruzar los datos vimos que la cercanía es casi la regla: 98 de las 110 estaciones del recorte tienen al menos un espacio de exhibición o escénico a menos de 300 metros, y en la comuna 2 son todas. Quedan solo 12 estaciones sin esa cercanía para comparar, muy pocas para medir la diferencia de forma confiable. Visto desde los lugares pasa lo mismo: el 74 % de los 3.390 lugares del dataset tiene una estación de EcoBici a menos de 300 metros, con una distancia mediana de 209 metros. El paso siguiente es validar con personas usuarias si tener una estación cerca aumenta las visitas a esos espacios o, si no, reformular la hipótesis, por ejemplo comparando estaciones según cuántos espacios culturales tienen cerca en lugar de si tienen o no.</p>
+
+<figure class="fig" data-k="f2"><div class="panel">
+<svg viewBox="0 0 680 330" role="img" aria-label="Dos estaciones, una con un espacio cultural dentro de un radio de 300 metros y otra sin ninguno">
+<path d="M0 70H680M0 150H680M0 230H680M0 300H680M70 0V330M170 0V330M270 0V330M370 0V330M470 0V330M570 0V330" stroke="currentColor" stroke-opacity=".12" fill="none"/>
+<circle class="rg" pathLength="1" cx="170" cy="165" r="100"/><circle class="rg" pathLength="1" cx="510" cy="165" r="100" style="animation-delay:.5s"/>
+<circle cx="170" cy="165" r="8" fill="currentColor"/><circle cx="510" cy="165" r="8" fill="currentColor"/>
+<text class="s" x="170" y="186" text-anchor="middle">Estación EcoBici</text><text class="s" x="510" y="186" text-anchor="middle">Estación EcoBici</text>
+<g class="pin"><circle cx="232" cy="122" r="9" fill="#2160D8"/><circle cx="232" cy="122" r="3.5" fill="#A9C4C0"/><text class="s" x="232" y="106" text-anchor="middle">Espacio cultural</text></g>
+<text class="b" x="170" y="30" text-anchor="middle">Con espacio cultural a menos de 300 m</text><text class="b" x="510" y="30" text-anchor="middle">Sin espacio cultural cerca</text>
+<g class="fd" style="--d:1.8s"><path d="M290 306H390M290 300V312M390 300V312" stroke="currentColor" fill="none"/><text x="340" y="296" text-anchor="middle">300 m</text><text class="s" x="340" y="324" text-anchor="middle">unos 4 minutos a pie</text></g></svg></div>
+<figcaption><span>Figura 2. El criterio de cercanía de la hipótesis. Esquema ilustrativo, no es un mapa real.</span><button class="rp">Repetir</button></figcaption></figure></section>
+
+<section id="s3"><h2><em>3</em>Datos y trazabilidad</h2>
+<p>Trabajamos con cuatro fuentes. Los recorridos realizados en 2024 del sistema Bicicletas Públicas, publicados por el Gobierno de la Ciudad en su portal de datos abiertos y que se actualizan todos los meses. Las estaciones de EcoBici, que tomamos de la API pública en formato GBFS v3.0, con los datos de station_information (dónde está cada estación) y station_status (cuántas bicis y lugares libres tiene en cada momento), que se refrescan casi en tiempo real. Los espacios culturales del Ministerio de Cultura de la Ciudad. Y las ciclovías de la Ciudad. Para cada una, la tabla de fuentes del repositorio detalla quién la produce, cada cuánto se actualiza, la licencia y sus limitaciones . Las tres fuentes de BA Data (recorridos, espacios culturales y ciclovías) se publican con licencia Creative Commons Atribución 2.5 Argentina (CC BY 2.5 AR). Los espacios culturales los produce el Ministerio de Cultura de la Ciudad: el portal declara actualización anual, pero los archivos publicados son de 2019, así que algunos lugares pueden haber cerrado o cambiado. Las ciclovías las produce la Secretaría de Transporte y Obras Públicas: el portal declara actualización semestral y la última versión es de marzo de 2025. La limitación más importante es que los viajes solo registran estación de origen y destino, no el recorrido ni el motivo.</p>
+<p>Para las recomendaciones de la app usamos además un listado de 3.390 lugares culturales y gastronómicos de esas comunas (hotspots_pedalito.xlsx), armado a partir de los datos de la Ciudad. Como esos datos tienen años, en noviembre de 2026 lo depuramos sin borrar filas: marcamos la pertinencia de cada lugar para un paseo cultural en bici y verificamos si sigue existiendo. De los 534 lugares de prioridad alta, buscamos 474 en Google y cruzamos el resto con OpenStreetMap: 321 existen, 54 cerraron de forma permanente o temporal, 50 no aparecen, 70 quedan para revisar a mano y 38 siguen pendientes. Para los lugares de prioridad media usamos OpenStreetMap y el dataset de bibliotecas de BA Data. El detalle está en datasets_procesados/depuracion del repositorio.</p>
+<p>Cada variable, con su definición, unidad, rango y forma de cálculo, está en el diccionario de variables del repositorio (datasets/diccionario.md). Los indicadores de la hipótesis se calculan directo sobre los viajes. Por ejemplo, la proporción de viajes de fin de semana de una estación es la cantidad de viajes en fin de semana o feriado dividida por el total de viajes de esa estación.</p>
+<p>La app usa tres cálculos para recomendar. El carrusel Para vos toma los lugares de los intereses que eligió la persona a 5 km o menos del punto de partida, se queda con los 10 más cercanos y le pide a la IA que elija y ordene 6 según esos intereses, la hora y el clima (si llueve, prioriza lugares cubiertos). Si la IA no responde, quedan ordenados por cercanía. No hay un puntaje propio: la IA solo puede elegir dentro de esa lista.</p>
+<p>Para elegir dónde retirar y dónde dejar la bici, cada estación a 700 m o menos recibe un puntaje: su disponibilidad (de 0 a 1) menos una penalidad por distancia de 0,4 × metros / 700. Se muestran las 3 mejores. La disponibilidad es real cuando hay datos en vivo del feed (6 o más bicis o anclajes libres valen 1) y estimada cuando no. La estimación parte de los viajes de 2024: compara cuántas bicis llegan y cuántas salen de cada estación, lo pondera por la intensidad del sistema en ese día y hora y lo convierte en una probabilidad. Los colores del mapa la traducen en tres niveles: baja (0 a 25 %, rojo), media (26 a 69 %, naranja) y alta (70 % o más, amarillo). Las constantes del modelo (0,4 a priori, 6 para el sesgo de la estación y 0,5 para la demanda) son supuestos de diseño y no están ajustadas con datos de stock.</p>
+<p>Cuando la IA no arma el recorrido, la app elige entre las rutas posibles la de menor tiempo, con un descuento de hasta el 40 % según cuánto del trayecto va por ciclovía. La sección Tendencias ordena los lugares por la cantidad de personas distintas que los visitaron en los últimos 7 días.</p>
+<p>Las fuentes se relacionan de dos maneras. Los viajes se unen con las estaciones por el identificador de la estación. Los espacios culturales no comparten ningún identificador con las estaciones, así que se cruzan por cercanía geográfica, y cada estación queda marcada según tenga o no un espacio cultural a menos de 300 metros. Ese cruce usa distancia en línea recta, no el camino real por las calles, y es una limitación que conviene tener presente.</p>
+
+<figure class="fig" data-k="f3"><div class="panel">
+<svg viewBox="0 0 680 310" role="img" aria-label="Los viajes se unen a las estaciones por ID y los espacios culturales por cercanía, y de eso sale una tabla por estación">
+<g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="20" y="20" width="220" height="56" rx="10"/><rect x="20" y="127" width="220" height="56" rx="10"/><rect x="20" y="234" width="220" height="56" rx="10"/><rect x="420" y="80" width="240" height="150" rx="10" stroke="#2160D8"/></g>
+<text class="b" x="38" y="44">Viajes 2024</text><text class="s" x="38" y="62">origen, destino y hora</text>
+<text class="b" x="38" y="151">Estaciones EcoBici</text><text class="s" x="38" y="169">ubicación de cada estación</text>
+<text class="b" x="38" y="258">Espacios culturales</text><text class="s" x="38" y="276">ubicación de cada espacio</text>
+<path class="ln" pathLength="1" d="M130 76V127" style="--d:.2s"/><path class="ln" pathLength="1" d="M130 234V183" style="--d:1s"/><path class="ln" pathLength="1" stroke="#2160D8" d="M240 155H420" style="--d:1.8s"/>
+<text class="s fd" x="142" y="106" style="--d:.8s">se unen por ID de estación</text><text class="s fd" x="142" y="212" style="--d:1.6s">se cruzan por cercanía de 300 m</text>
+<text class="b fd" x="438" y="108" style="--d:2.4s">Tabla por estación</text>
+<text class="fd" x="438" y="140" style="--d:2.7s">viajes por franja horaria</text><text class="fd" x="438" y="168" style="--d:2.9s">cerca de un espacio cultural</text><text class="fd" x="438" y="196" style="--d:3.1s">proporción de fin de semana</text></svg></div>
+<figcaption><span>Figura 3. Cómo se combinan las fuentes. La clave de cada unión determina qué se puede afirmar.</span><button class="rp">Repetir</button></figcaption></figure>
+
+<figure class="fig" data-k="f4"><div class="panel dk"><div class="api"><div>
+<h4>Estación de ejemplo, 10 anclajes</h4><div class="docks"></div><div class="tl"><b></b></div><div class="tm"><span>0:00</span><span>5:00</span></div><div class="clk">0:00</div></div>
+<div><h4>Respuesta de la API, station_status</h4><pre>{
+  "station_id": "ejemplo",
+  "num_vehicles_available": <u id="nv">7</u>,
+  "num_docks_available": <u id="nd">3</u>
+}</pre></div></div></div>
+<figcaption><span>Figura 4. Se retira una bici y, a los 5 minutos, la API refleja una bici menos y un lugar libre más. Valores de ejemplo para mostrar el mecanismo.</span><button class="rp">Repetir</button></figcaption></figure>
+
+<p>El estado de las estaciones sale del feed público de EcoBici (buenosaires.publicbikesystem.net), que publica el sistema de bicicletas públicas de la Ciudad en formato GBFS v3.0, un estándar internacional para sistemas de bicis compartidas. No necesita claves. Es público, cualquiera puede consultarlo y se actualiza solo, por eso Pedalito puede mostrar cuántas bicis y cuántos lugares libres tiene cada estación casi en tiempo real.</p></section>
+
+<section id="s4"><h2><em>4</em>Modelo o lógica de análisis</h2>
+<p>El análisis tiene tres momentos. Entran los viajes de 2024 ya limpios, las estaciones, los espacios culturales y las ciclovías. En el medio se cruzan las fuentes, se marca cada estación según su cercanía cultural y se calculan los indicadores de uso recreativo, comparando siempre dentro de cada comuna. Sale, para cada estación, su perfil de uso, que la app traduce en recomendaciones de espacios para visitar y en qué estación retirar y dejar la bici según la disponibilidad esperada.</p>
+<p>Quedó afuera la cercanía a subte y Metrobús como hipótesis a testear, porque la tomamos como supuesto. También quedó afuera el seguimiento en tiempo real del recorrido, porque Pedalito es una web app y no puede usar la ubicación del teléfono de la misma manera que una app nativa.</p></section>
+
+<section id="s5"><h2><em>5</em>Usuario y flujo</h2>
+<p>El usuario es alguien que tiene un rato libre y quiere salir sin pasar media hora organizándose. Su objetivo es encontrar un lugar cultural que pueda alcanzar en bici dentro del tiempo que tiene. Abre Pedalito, ve recomendaciones personalizadas en el carrusel Para vos, elige un lugar, y la app le arma el recorrido. Al terminar puede compartir su salida.</p>
+<p>Como es una web app, el recorrido se guía por pasos y no por ubicación en tiempo real. Primero se indica en qué estación retirar la bici, después cómo llegar al lugar y por último en qué estación dejarla. Cada paso tiene un botón Siguiente para confirmar que se completó y un botón Ver en Google Maps por si la persona se pierde. Hay ramificaciones pensadas para que el flujo no se corte: si la estación de retiro no tiene bicis disponibles, la app propone la más cercana que sí tenga, y si no hay lugares libres en destino, sugiere otra estación cercana para dejarla. El clima también se consulta para ayudar a decidir si conviene salir.</p>
+<figure class="fig" data-k="f5"><div class="panel">
+<svg viewBox="0 0 680 270" role="img" aria-label="Recorrido en tres pasos, retirar la bici, llegar al lugar y dejar la bici">
+<path d="M0 60H680M0 140H680M0 220H680M80 0V270M200 0V270M320 0V270M440 0V270M560 0V270" stroke="currentColor" stroke-opacity=".1" fill="none"/>
+<path id="rt" d="M90 200C170 200 220 90 340 85S520 165 590 165" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/>
+<path id="rd" d="M90 200C170 200 220 90 340 85S520 165 590 165" fill="none" stroke="#2160D8" stroke-width="3" stroke-dasharray="1" stroke-dashoffset="1" pathLength="1"/>
+<g id="nd5"></g><circle id="mv" r="7" fill="currentColor"/></svg></div>
+<figcaption><span>Figura 5. El recorrido avanza por pasos confirmados con el botón Siguiente, sin depender de la ubicación en tiempo real. Esquema ilustrativo.</span><button class="rp">Repetir</button></figcaption></figure></section>
+
+<section id="s6"><h2><em>6</em>Decisiones de diseño</h2>
+<p>En cada pantalla jerarquizamos una única acción principal y dejamos todo lo demás en segundo plano. En el carrusel lo más importante es el lugar recomendado, en el mapa es el recorrido hasta él, y en los pasos guiados es el botón Siguiente. El sistema de color es blanco y negro, con un único azul (#1F5FD1) reservado para la acción principal y lo seleccionado. En el mapa, los lugares van en celeste, las estaciones de EcoBici en azul y las bicisendas en naranja. El estilo es flat, con colores planos, sin degradés ni sombras, para que la información se lea rápido. La tipografía es Archivo, en regular para el texto y en negrita para los títulos, con Helvetica Neue como respaldo. En las fichas de cada lugar la información se ordena en dos columnas, con los datos de un lado y la descripción del otro.. Todas las decisiones apuntan a lo mismo, que decidir a dónde ir y cómo llegar lleve segundos y no minutos.</p></section>
+
+<section id="s7"><h2><em>7</em>Recorte territorial</h2>
+<p>El recorte son las comunas 1, 2, 4 y 14, que reúnen la mayor oferta cultural de la Ciudad y una de las redes de EcoBici más densas. La comuna es la unidad administrativa en la que vienen agrupados los datos, pero para que cualquier persona se ubique en la herramienta nombramos los barrios. La comuna 1 incluye Retiro, San Nicolás, Puerto Madero, San Telmo, Montserrat y Constitución. La comuna 2 es Recoleta. La comuna 4 incluye La Boca, Barracas, Parque Patricios y Nueva Pompeya. La comuna 14 es Palermo. En una primera etapa también trabajamos con la comuna 3 (Balvanera y San Cristóbal). Al definir el recorte final, entre las comunas 1, 3 y 14 decidimos sacar la 3. La comuna 1 tiene más opciones culturalmente interesantes para el paseo, como San Telmo, que además conecta con La Boca (comuna 4). La comuna 14 (Palermo) tiene más infraestructura de bicisendas y estaciones de EcoBici, así que fue un acierto dejarla. Conviene acompañar este texto con el mapa oficial de límites de la Ciudad con esas zonas resaltadas.</p>
+<figure class="fig" data-k="f7"><div class="panel">
+<div class="br"><div><b>Comuna 1</b><small>Retiro, San Nicolás, Puerto Madero, San Telmo, Montserrat y Constitución</small></div><div><div class="bb"><i data-v="574328"></i></div><div class="bx"><span class="bv">574.328<small>viajes</small></span><small>mediana 13,2 min, ida y vuelta 7,6%</small></div></div></div>
+<div class="br"><div><b>Comuna 2</b><small>Recoleta</small></div><div><div class="bb"><i data-v="202834"></i></div><div class="bx"><span class="bv">202.834<small>viajes</small></span><small>mediana 14,3 min, ida y vuelta 6,7%</small></div></div></div>
+<div class="br"><div><b>Comuna 4</b><small>La Boca, Barracas, Parque Patricios y Nueva Pompeya</small></div><div><div class="bb"><i data-v="112226"></i></div><div class="bx"><span class="bv">112.226<small>viajes</small></span><small>mediana 16,3 min, ida y vuelta 15,6%</small></div></div></div>
+<div class="br"><div><b>Comuna 14</b><small>Palermo</small></div><div><div class="bb"><i data-v="384692"></i></div><div class="bx"><span class="bv">384.692<small>viajes</small></span><small>mediana 15,8 min, ida y vuelta 11,6%</small></div></div></div></div>
+<figcaption><span>Figura 6. Viajes de EcoBici 2024 por comuna, con los barrios que incluye cada una. Suman los 1.274.080 viajes válidos.</span><button class="rp">Repetir</button></figcaption></figure></section>
+
+<section id="s8"><h2><em>8</em>Proceso y uso de IA</h2>
+<p>Las decisiones de diseño son del equipo. Arrancamos con una primera versión hecha por nosotros, con bocetos en Figma antes de cualquier interacción con una IA (la sección UX_pedalito del archivo de Figma). Después trabajamos con la IA para pasar los frames a código, probar variantes visuales y recomendar hotspots en el carrusel Para vos, y nos inspiramos en otras apps, como Google Arts & Culture, para la visualización de Pedalito. En cada caso nosotros definimos qué capacidad usar, para qué y dónde frenar.</p>
+<p>También hay cosas que la IA propuso y descartamos. Descartamos la estética típica de IA, con neón, brillos y degradés, porque no representaba a Pedalito. Sacamos la opción Comunidad Pedalito del menú de compartir porque no funcionaba. Y la decisión de dejar de testear la hipótesis de cercanía a subte y Metrobús fue del equipo, a partir de lo que mostraban los datos.</p>
+<figure class="fig" data-k="f8"><div class="panel dk">
+<div class="rw" style="--d:.9s"><span>Estética de IA con neón, brillos y degradés</span><b>Descartada</b></div>
+<div class="rw" style="--d:1.3s"><span>Opción Comunidad Pedalito al compartir</span><b>Eliminada</b></div>
+<div class="rw" style="--d:1.7s"><span>Testear la cercanía a subte y Metrobús</span><b>Pasó a supuesto</b></div></div>
+<figcaption><span>Figura 7. Decisiones donde el equipo dijo que no a lo que proponía la IA o a lo que ya no servía.</span><button class="rp">Repetir</button></figcaption></figure>
+<p>Las claves de API se guardan como variables de entorno y no dentro del código. El modelo de la app es openai/gpt-oss-120b, que corre en Groq. Lo usamos desde el 28/10, cuando Groq dio de baja llama-3.3-70b-versatile, el modelo que usábamos antes. El system prompt está en el código de la función del servidor (netlify/functions/chat.mjs) y documentado en prompts/prompt_recorrido_v1.md. Le pide a la IA que responda en español rioplatense, en no más de 120 palabras, y que no invente lugares, horarios ni estaciones. Se usa con temperatura 0,6 y respuesta en formato JSON para que la app siempre pueda leerla. La clave de Groq vive solo en las variables de entorno de Netlify. En la carpeta prompts del repositorio está documentado el system prompt de la app. Lo que le pedimos a la IA durante el proyecto, y lo que aceptamos, corregimos y rechazamos, está resumido en este punto.</p>
+</section>
+</main>
+<script>
+const WD=[16077,11386,6154,3627,3874,10976,24807,44012,57312,49800,41061,47400,61256,70884,70386,77072,93290,103649,95806,66490,54460,38549,26502,19566],
+WE=[4014,3844,2907,1928,1574,1696,1799,1838,2327,3887,5810,8077,9981,11044,12981,15848,18671,18347,16631,13024,9058,5952,4612,3834];
+(function(){const sum=a=>a.reduce((x,y)=>x+y,0),X=h=>46+h*26,Y=v=>250-v*1700;
+const mk=a=>{const t=sum(a);return a.map((v,h)=>[X(h).toFixed(1),Y(v/t).toFixed(1)])};
+const sm=p=>{let d="M"+p[0];for(let i=1;i<p.length-1;i++){const m=[(+p[i][0]+ +p[i+1][0])/2,(+p[i][1]+ +p[i+1][1])/2];d+="Q"+p[i]+" "+m}return d+"L"+p[p.length-1]};
+document.getElementById("pw").setAttribute("d",sm(mk(WD)));document.getElementById("pe").setAttribute("d",sm(mk(WE)));
+const bd=document.getElementById("bd");bd.setAttribute("x",X(6));bd.setAttribute("width",X(9)-X(6));const bt=document.getElementById("bt");bt.setAttribute("x",X(7.5));bt.setAttribute("text-anchor","middle");bt.textContent="6 a 9 h";
+let g="";[0,.04,.08].forEach(v=>g+='<path d="M46 '+Y(v)+'H644" stroke="currentColor" stroke-opacity=".18"/><text class="s" x="36" y="'+(Y(v)+4)+'" text-anchor="end">'+v*100+'%</text>');
+[0,6,12,18,23].forEach(h=>g+='<text class="s" x="'+X(h)+'" y="272" text-anchor="middle">'+h+' h</text>');
+document.getElementById("gx").innerHTML=g})();
+const fmt=(v,d)=>v.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const T=[];function later(fn,ms){T.push(setTimeout(fn,ms))}
+const F={
+f1(f){f.querySelectorAll("[data-to]").forEach(e=>{const to=+e.dataset.to,d=+e.dataset.d,t0=performance.now()+300;(function s(t){const p=Math.max(0,Math.min((t-t0)/1500,1));e.textContent=fmt(to*(1-Math.pow(1-p,3)),d)+e.dataset.u;if(p<1)requestAnimationFrame(s)})(performance.now())})},
+f4(f){T.splice(0).forEach(clearTimeout);const dk=f.querySelector(".docks"),cur=f.querySelector(".tl b"),ck=f.querySelector(".clk"),nv=f.querySelector("#nv"),nd=f.querySelector("#nd");
+dk.innerHTML="";for(let i=0;i<10;i++)dk.insertAdjacentHTML("beforeend",'<i class="'+(i<7?"on":"")+'"></i>');
+nv.textContent=7;nd.textContent=3;nv.className=nd.className="";cur.style.transition="none";cur.style.left="0";ck.textContent="0:00";void cur.offsetWidth;
+later(()=>{dk.children[6].className="out"},600);later(()=>{dk.children[6].className=""},1300);
+const t0=performance.now()+1400;cur.style.transition="left 3.2s linear 1.4s";cur.style.left="100%";
+(function s(t){const p=Math.max(0,Math.min((t-t0)/3200,1)),q=Math.round(p*300);ck.textContent=Math.floor(q/60)+":"+String(q%60).padStart(2,"0");if(p<1)requestAnimationFrame(s)})(performance.now());
+later(()=>{nv.textContent=6;nd.textContent=4;nv.className=nd.className="hit"},4600)},
+f5(f){const rt=f.querySelector("#rt"),rd=f.querySelector("#rd"),mv=f.querySelector("#mv"),g=f.querySelector("#nd5"),L=rt.getTotalLength(),N=[["Retirar la bici","estación de origen",0],["Llegar al lugar","espacio cultural",.5],["Dejar la bici","estación de destino",1]];
+g.innerHTML=N.map((n,i)=>{const p=rt.getPointAtLength(L*n[2]);return '<g class="n" data-i="'+i+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="13" fill="#F7F4EC" stroke="currentColor" stroke-width="2"/><text class="b num" x="'+p.x+'" y="'+(p.y+5)+'" text-anchor="middle">'+(i+1)+'</text><text class="b" x="'+p.x+'" y="'+(p.y+(i==1?-26:36))+'" text-anchor="middle">'+n[0]+'</text><text class="s" x="'+p.x+'" y="'+(p.y+(i==1?-11:51))+'" text-anchor="middle">'+n[1]+'</text></g>'}).join("");
+const t0=performance.now()+300,D=4200;rd.style.strokeDashoffset=1;
+(function s(t){const p=Math.max(0,Math.min((t-t0)/D,1)),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,q=rt.getPointAtLength(L*e);mv.setAttribute("cx",q.x);mv.setAttribute("cy",q.y);rd.style.strokeDashoffset=1-e;
+g.querySelectorAll(".n").forEach((n,i)=>{if(e>=N[i][2]-.001&&p>0)n.classList.add("on")});if(p<1)requestAnimationFrame(s)})(performance.now());
+},
+f7(f){f.querySelectorAll(".bb i").forEach(i=>{i.style.transition="none";i.style.width="0";void i.offsetWidth;i.style.transition="";i.style.width=i.dataset.v/574328*100+"%"})}};
+const figs=[...document.querySelectorAll(".fig")];
+function play(f){f.classList.remove("play");void f.offsetWidth;f.classList.add("play");F[f.dataset.k]&&F[f.dataset.k](f)}
+figs.forEach(f=>{const b=f.querySelector(".rp");if(b)b.onclick=()=>play(f)});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.d){e.target.dataset.d=1;play(e.target)}}),{threshold:.35});
+figs.filter(f=>f.dataset.k).forEach(f=>io.observe(f));
+</script></body></html>
