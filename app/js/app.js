@@ -9,11 +9,10 @@ const ENV = Object.assign({
   ORIGEN_LAT: "-34.5886", ORIGEN_LON: "-58.3895", IA_ENDPOINT: "/.netlify/functions/chat"
 }, window.PEDALITO_ENV || {});
 
-const LUGARES = window.PEDALITO_LUGARES;
+const LUGARES = window.PEDALITO_LUGARES.filter(l => window.PEDALITO_FOTOS?.[l.id]);   // los espacios sin foto propia no se muestran en ningún lado
 // Fotos con licencia libre de los hotspots (data/fotos.js): se suman a cada lugar. Los lugares sin foto libre quedan sin imagen.
 Object.entries(window.PEDALITO_FOTOS || {}).forEach(([id, f]) => { const l = LUGARES.find(x => x.id === Number(id)); if (l) { l.img = `lugares/${f.archivo}`; l.foto = f; } });
-// Los hotspots sin foto propia muestran la imagen de su categoría (carpeta img/imagenes categorias/). La foto propia siempre
-// tiene prioridad. Anfiteatro todavía no tiene imagen propia: usa la de teatro hasta que se sume una.
+// Las portadas por ficha incluyen imágenes ilustrativas y encuadres alternativos de fotos compartidas.
 const CARPETA_CATEGORIAS = "imagenes categorias";
 const IMAGEN_CATEGORIA = {
   "Restaurante": "restaurante", "Biblioteca": "bibliotecas", "Bar": "bar", "Monumentos y lugares históricos": "monumentos y lugares historicos",
@@ -21,7 +20,17 @@ const IMAGEN_CATEGORIA = {
   "Museo": "museo", "Espacio de formación": "espacio de formacion", "Disquería": "disqueria", "Club de música en vivo": "club de musica en vivo",
   "Espacio ferial": "espacio ferial", "Sala de cine": "sala de cine", "Anfiteatro": "sala de teatro"
 };
-LUGARES.forEach(l => { if (!l.img && IMAGEN_CATEGORIA[l.categoria]) { l.img = `${CARPETA_CATEGORIAS}/${IMAGEN_CATEGORIA[l.categoria]}.jpg`; l.imgCategoria = true; } });
+// Las portadas (img/portadas) traen escrito sobre la foto el nombre, la categoría y la dirección: no se usan. Los lugares sin foto muestran la imagen de su categoría.
+const PORTADAS = new Set();
+LUGARES.forEach(l => {
+  if (PORTADAS.has(l.id)) {
+    l.imgCategoria = !l.img;
+    l.img = `portadas/${l.id}.jpg`;
+  } else if (!l.img && IMAGEN_CATEGORIA[l.categoria]) {
+    l.img = `${CARPETA_CATEGORIAS}/${IMAGEN_CATEGORIA[l.categoria]}.jpg`;
+    l.imgCategoria = true;
+  }
+});
 // Nombres de barrio como se escriben (el dataset los trae sin tildes y "Boca" en vez de "La Boca")
 const NOMBRE_BARRIO = { "San Nicolas": "San Nicolás", "Constitucion": "Constitución", "Boca": "La Boca" };
 [...LUGARES, ...(window.PEDALITO_ESTACIONES || [])].forEach(x => { if (NOMBRE_BARRIO[x.barrio]) x.barrio = NOMBRE_BARRIO[x.barrio]; });
@@ -69,8 +78,10 @@ const MAX_LISTA = 24;
 const CLAVE_ESTADO = "pedalito_final";
 const estado = Object.assign({
   email: "", nombre: "", intereses: [], km: 0, salidas: 0, visitados: [], destinos: [],
-  calificaciones: {}, guardados: [], sellos: {}, historial: [], ultimo: null, frecuentes: []
+  calificaciones: {}, guardados: [], sellos: {}, historial: [], ultimo: null, frecuentes: [], rec: null, tickets: []
 }, leerEstado());
+TICKET.config({ porId: id => porId(id), fotoUrl: l => fotoUrl(l), grupoDe: c => grupoDe(c), esc: t => esc(t), estiloMapa: ENV.OPENFREEMAP_STYLE_URL,
+  co2PorKm: 0.12, corto: n => nombreCorto(n), aMetros: (a, b) => GUIA.aMetros(a, b) });
 const plan = { modo: "destino", minutos: 60, maxKm: 5, hasta: null, ids: [], km: 0, estaciones: null };
 
 /** Un recorrido guardado de hace más de 6 horas ya no sirve (las estaciones y la hora cambiaron). */
@@ -117,15 +128,15 @@ function mostrar() {
   const conNav = TABS.includes(pantalla) || pantalla === "ubicacion";           // la barra de abajo ya está desde "Elegí tu punto de partida"
   $("#nav").classList.toggle("visible", conNav);
   document.querySelector(".app").classList.toggle("con-nav", conNav);
-  $("#atras").hidden = ["bienvenida", "intereses", "ubicacion", "inicio", "explorar", "lugar", "actividad", "cierre", "compartir"].includes(pantalla) || (finalizado && pantalla === "inicio");   // en el detalle la flecha va sobre la foto
+  $("#atras").hidden = ["bienvenida", "intereses", "ubicacion", "inicio", "explorar", "lugar", "actividad", "cierre", "compartir", "perfil"].includes(pantalla) || (finalizado && pantalla === "inicio");   // en el detalle la flecha va sobre la foto
   $$("#nav a").forEach(a => a.classList.toggle("activo", a.dataset.tab === pantalla));
   window.scrollTo(0, 0); $(".app-scroll").scrollTop = 0; pintarCaja();
   const filtro = $("#filtro-mapa");                                    // capas del mapa: solo en las pantallas con mapa de puntos
   filtro.hidden = !["ubicacion", "inicio", "explorar", "planificar"].includes(pantalla); filtro.classList.toggle("sin-flecha", pantalla === "ubicacion");
   if (pantalla !== "recorrido") pausarGuia();                          // al salir de la guía se apaga el GPS
 
-  ({ intereses: pintarIntereses, ubicacion: pintarUbicacion, inicio: pintarInicio, explorar: pintarExplorar,
-     lugar: () => pintarLugar(param), actividad: () => pintarActividad(param), pasaporte: pintarPasaporte, accesos: pintarAccesos, planificar: pintarMiRuta, recorrido: armarRecorrido,
+  ({ bienvenida: () => PERSONAJES.bienvenida(), intereses: pintarIntereses, ubicacion: pintarUbicacion, inicio: pintarInicio, explorar: pintarExplorar,
+     lugar: () => pintarLugar(param), actividad: () => pintarActividad(param), pasaporte: () => { location.hash = "perfil"; }, accesos: pintarAccesos, planificar: pintarMiRuta, recorrido: armarRecorrido,
      cierre: pintarCierre, perfil: pintarPerfil, compartir: pintarCompartir }[pantalla] || (() => {}))();
 }
 
@@ -155,14 +166,15 @@ $("#comenzar").addEventListener("click", e => {
 // ---------- 01 · Crear cuenta (prototipo: no hay servidor, se guarda solo en este navegador) ----------
 $("#form-cuenta").addEventListener("submit", e => {
   e.preventDefault();
-  const email = $("#email").value.trim(), clave = $("#clave").value;
+  const usuario = $("#usuario").value.trim(), email = $("#email").value.trim(), clave = $("#clave").value;
   const error = $("#error-cuenta");
-  const problema = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Ingresá un email válido."
+  const problema = !/^[\p{L}0-9._-]{3,20}$/u.test(usuario) ? "Elegí un nombre de usuario de 3 a 20 caracteres (letras, números, punto, guion)."
+    : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Ingresá un email válido."
     : clave.length < 8 ? "La contraseña necesita al menos 8 caracteres." : "";
   error.hidden = !problema; error.textContent = problema;
   if (problema) return;
   estado.email = email;
-  estado.nombre = email.split("@")[0].replace(/[._-]+/g, " ").replace(/^./, c => c.toUpperCase());
+  estado.usuario = usuario; estado.nombre = usuario;                       // el nombre que se ve en el saludo y en el perfil
   guardarEstado();
   location.hash = "intereses";
 });
@@ -511,6 +523,8 @@ function aviso(texto) {
 const MAX_DESTINOS = 5;
 // (Ya no hay botón "+" / "−" en las tarjetas: un lugar sumado se marca con el borde azul de su tarjeta; se suma desde su ficha o desde Explorar.)
 const botonMas = () => "";
+/** Hotspots que acabás de sumar desde otra pantalla: al volver a Inicio, su ticket del talonario se corta con animación. */
+const cortesPendientes = new Set();
 const claseSumado = id => estado.destinos.includes(id) ? " sumado" : "";
 /** Botón de texto para sumar el hotspot al recorrido (tarjetas de Explorar). Hace lo mismo que el "+": suma o quita. */
 const botonAgregar = id => { const sumado = estado.destinos.includes(id);
@@ -532,51 +546,57 @@ function tarjetaLugarHTML({ lugar, etiqueta, titulo, metas, textoSinImagen, enla
     <div class="foto ${lugar?.img ? "" : "sin-imagen"}" ${lugar?.img ? `style="background-image:url('${fotoUrl(lugar)}')"` : ""}>
       <span class="tag">${esc(etiqueta)}</span>${lugar?.img ? "" : esc(textoSinImagen || "")}
     </div>
-    <div class="info"><strong>${esc(titulo)}</strong>${metas.map(m => `<span class="meta">${esc(m)}</span>`).join("")}</div>`;
+    <div class="info"><strong title="${esc(titulo)}">${esc(nombreCorto(titulo))}</strong>${metas.map(m => `<span class="meta">${esc(m)}</span>`).join("")}</div>`;
   return `<div class="tarjeta-lugar${lugar ? claseSumado(lugar.id) : ""}"${lugar ? ` data-lugar="${lugar.id}" data-grupo="${grupoDe(lugar.categoria)}"` : ""}>${lugar ? `<a class="enlace" href="${enlace || `#lugar/${lugar.id}`}">${contenido}</a>${botonMas(lugar.id)}` : `<div class="enlace">${contenido}</div>`}</div>`;
 }
 
 // ---------- Ficha: qué vas a ver, quiénes, desde cuándo, dato curioso y enlace (actividades y lugares) ----------
 // Los textos los arma la IA con fuentes (codigo/recolectar_actividades.ps1) y una persona los revisa; mientras no estén
 // verificados se avisa. Si falta un dato, ese bloque no se muestra (nunca se inventa).
-function bloquesFicha({ sinopsis, quienes, tituloQuienes, desde, tituloDesde, curioso, url, aConfirmar }) {
+/** De la lista de referentes deja solo a quienes diseñaron o deciden lo que ofrece el espacio (arquitectos, diseñadores, artistas, directores, curadores…). */
+const ROL_VALIDO = /arquitect|dise[ñn]ad|artista|escultor|pintor|director|curador|programador|fundador|chef|propietari|due[ñn]o|due[ñn]a|productor|compositor|autor/i;
+const ROL_EXCLUIDO = /ministerio|ministr|secretari|fabricant|president|gobierno|intendente/i;
+const referentesClave = lista => (lista || []).filter(q => ROL_VALIDO.test(q) && !ROL_EXCLUIDO.test(q));
+const enParrafo = lista => lista.length > 1 ? `${lista.slice(0, -1).join(", ")} y ${lista[lista.length - 1]}` : lista[0];
+function bloquesFicha({ sinopsis, quienes, tituloQuienes, desde, tituloDesde, curioso, url, aConfirmar, soloReferentes }) {
   const b = [];
-  if (sinopsis) b.push(`<h2>Qué vas a ver</h2><p class="texto">${esc(sinopsis)}</p>`);
-  if (quienes?.length) b.push(`<h2>${esc(tituloQuienes)}</h2><div class="chips-ficha">${quienes.map(q => `<span>${esc(q)}</span>`).join("")}</div>`);
-  if (desde) b.push(`<h2>${esc(tituloDesde)}</h2><p class="texto">${esc(desde)}</p>`);
+  if (sinopsis) b.push(`<section class="bloque-ed"><h2>Qué vas a ver</h2><p class="texto">${esc(sinopsis)}</p></section>`);
+  if (soloReferentes) { const clave = referentesClave(quienes); if (clave.length) b.push(`<section class="bloque-ed"><h2>${esc(tituloQuienes)}</h2><p class="texto">${esc(enParrafo(clave))}.</p></section>`); }   // sin datos útiles, el apartado no aparece
+  else if (quienes?.length) b.push(`<h2>${esc(tituloQuienes)}</h2><div class="chips-ficha">${quienes.map(q => `<span>${esc(q)}</span>`).join("")}</div>`);
+  if (desde) b.push(`<section class="bloque-ed"><h2>${esc(tituloDesde)}</h2><p class="texto">${esc(desde)}</p></section>`);
   if (curioso) b.push(`<div class="dato-curioso"><strong>Dato curioso</strong><p>${esc(curioso)}</p></div>`);
   if (url && /^https?:\/\//.test(url)) b.push(`<a class="boton contorno enlace-info" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Más información <span aria-hidden="true">↗</span></a>`);
   if (b.length && aConfirmar) b.push(`<p class="nota">Información armada con ayuda de IA y a confirmar: revisá el sitio oficial antes de ir.</p>`);
   return b.join("");
 }
 const fichaDeLugar = l => { const f = FICHAS[l.id]; return f ? bloquesFicha({ sinopsis: f.sinopsis, quienes: f.referentes, tituloQuienes: "Quiénes están detrás", desde: f.desde,
-  tituloDesde: "Desde cuándo", curioso: f.dato_curioso, url: f.url_oficial, aConfirmar: !f.verificado }) : ""; };
+  tituloDesde: "Desde cuándo", curioso: f.dato_curioso, url: f.url_oficial, aConfirmar: !f.verificado, soloReferentes: true }) : ""; };
 
 // ---------- 12 · Detalle de actividad ----------
 const porActividad = id => ACTIVIDADES.find(a => a.id === id);
 function pintarActividad(id) {
   const a = porActividad(id);
   if (!a) { location.hash = "inicio"; return; }
-  const l = porId(a.lugar_id);
+  const l = porId(a.lugar_id), grupo = l ? grupoDe(l.categoria) : "";
+  $("#actividad").dataset.grupo = grupo; $("#act-bloque").dataset.grupo = grupo;
   $("#act-hero").style.backgroundImage = l?.img ? `url("${fotoUrl(l)}")` : "";
   $("#act-tipo").textContent = a.tipo;
   $("#act-nombre").textContent = a.nombre;
+  const [principal, ...resto] = a.nombre.split(/:\s+/);                 // "Walt Disney Animation Studios: La magia de crear" → grande: lo primero; chico: lo demás
+  $("#act-sub").textContent = nombreCorto(principal, 40);
   const dm = f => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
   const fechas = a.desde && a.hasta ? `Del ${dm(a.desde)} al ${dm(a.hasta)}` : a.hasta ? `Hasta el ${dm(a.hasta)}` : a.desde ? `Desde el ${dm(a.desde)}` : "";
-  const cuando = a.abre ? HOR.resumenActividad(a.dias, a.abre, a.cierra) : (a.dias || "");
-  // Cuándo y cuánto, separado para entenderlo de un vistazo: fechas y entradas en etiquetas, y los días en la grilla de la semana
-  const semana = HOR.semanaActividad(a.dias, a.abre, a.cierra);
   const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
-  const etiquetas = [fechas ? `<span class="pill-dato fecha">${esc(fechas)}</span>` : "",
-    ...String(a.precio || "").split(/\s*;\s*/).filter(Boolean).map(p => `<span class="pill-dato precio">${esc(mayus(p))}</span>`)].filter(Boolean);
+  const precios = String(a.precio || "").split(/\s*;\s*/).filter(Boolean).map(mayus);
+  $("#act-resumen").textContent = [resto.join(": "), fechas, ...precios, `${a.lugar}${l ? ` · ${l.barrio}` : ""}`].filter(Boolean).join("\n");
+  const cuando = a.abre ? HOR.resumenActividad(a.dias, a.abre, a.cierra) : (a.dias || "");
+  const semana = HOR.semanaActividad(a.dias, a.abre, a.cierra);
   const estadoHoy = semana ? HOR.estadoAhora(semana) : null;
-  $("#act-meta").innerHTML = (etiquetas.length ? `<div class="pills-datos">${etiquetas.join("")}</div>` : "") + (semana
+  $("#act-meta").innerHTML = semana
     ? `<div class="horarios"><div class="horarios-cab"><p class="etiqueta">Días y horarios</p>
         ${estadoHoy ? `<span class="estado ${estadoHoy.abierto ? "abierto" : "cerrado"}">${esc(estadoHoy.texto)}</span>` : ""}</div>
         <ul class="semana">${semanaHTML(semana)}</ul>${semana.notas.length ? `<p class="horarios-notas">${semana.notas.map(esc).join(" · ")}</p>` : ""}</div>`
-    : cuando ? `<p class="sub">${esc(cuando)}</p>` : "");
-  const donde = $("#act-donde");
-  donde.textContent = `⌖ ${a.lugar}${l ? ` · ${l.barrio}` : ""}`;
+    : cuando ? `<div class="horarios"><p class="etiqueta">Días y horarios</p><p class="horarios-texto">${esc(cuando)}</p></div>` : "";
   const ver = $("#act-ver");
   ver.hidden = !l;
   if (l) ver.href = `#lugar/${l.id}`;
@@ -588,39 +608,123 @@ function pintarActividad(id) {
   if (l) {
     sumar.textContent = "Sumar el hotspot al recorrido";
     sumar.onclick = () => {
-      if (!estado.destinos.includes(l.id) && estado.destinos.length < MAX_DESTINOS) estado.destinos.push(l.id);
+      if (!estado.destinos.includes(l.id) && estado.destinos.length < MAX_DESTINOS) { estado.destinos.push(l.id); cortesPendientes.add(l.id); }
       plan.modo = "destino"; plan.tramos = null; guardarEstado(); aviso(`${l.nombre} se sumó a tu recorrido.`); volver();   // vuelve a donde estabas
     };
   }
 }
-
 // ---------- 13 · Pasaporte cultural ----------
 // Un sello por cada lugar visitado, en la página de su barrio. Los hotspots que faltan aparecen como huecos para descubrir.
 // El dibujo de cada sello se carga en img/sellos/<id>.png y se avisa en data/sellos.js; mientras tanto se usa la forma base.
 const TINTAS = ["#000", "#000", "#000", "#000", "#000"];   // las de la paleta, una por categoría
 const iniciales = nombre => nombre.replace(/\([^)]*\)/g, "").split(/\s+/).filter(w => w && !/^(de|del|la|el|los|las|y|en)$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+/** Versión resumida de un nombre largo para las tarjetas: sin paréntesis ni aclaraciones, y con un tope de largo (la ficha muestra el nombre completo). */
+function nombreCorto(nombre, max = 34) {
+  let n = String(nombre || "").replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  n = n.split(/\.\s|:\s|\s[–—]\s/)[0].trim();
+  const partes = n.split(/\s-\s/);
+  if (partes.length > 1) { const unido = partes.join(" "); n = unido.length <= 28 ? unido : partes.slice(1).join(" "); }
+  if (n.length > max) n = n.slice(0, max + 1).replace(/\s+\S*$/, "").replace(/[\s,;.-]+$/, "") + "…";
+  return n;
+}
+/** Sello de tinta: doble aro, nombre del lugar en arco, iniciales y fecha. Bordes irregulares y huecos de tinta, como un sello de goma de verdad. */
+const TINTAS_SELLO = ["#1B3FA0", "#B3261E", "#5B2A86", "#0B6B4F", "#8A3B12"];
+function selloSVG(l, fecha) {
+  const id = Number(l.id) || 0, tinta = TINTAS_SELLO[id % TINTAS_SELLO.length], sem = (id * 7) % 90 + 3;
+  const nombre = nombreCorto(l.nombre, 26).replace(/…$/, "").toUpperCase();
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="Sello de ${esc(l.nombre)}">
+    <defs>
+      <filter id="tn${id}" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${sem}" result="r"/>
+        <feDisplacementMap in="SourceGraphic" in2="r" scale="2.6" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".05 .08" numOctaves="3" seed="${sem + 5}" result="m"/>
+        <feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.5" result="k"/>
+        <feComposite in="d" in2="k" operator="in"/>
+      </filter>
+      <path id="ar${id}" d="M 21 60 A 39 39 0 0 1 99 60"/><path id="ab${id}" d="M 15 60 A 45 45 0 0 0 105 60"/>
+    </defs>
+    <g filter="url(#tn${id})" fill="${tinta}" stroke="${tinta}">
+      <circle cx="60" cy="60" r="56" fill="none" stroke-width="4"/><circle cx="60" cy="60" r="50" fill="none" stroke-width="1.5"/>
+      <circle cx="60" cy="60" r="28" fill="none" stroke-width="1.5"/>
+      <text font-size="10.5" font-weight="700" letter-spacing="1" stroke="none" text-anchor="middle"><textPath href="#ar${id}" startOffset="50%">${esc(nombre)}</textPath></text>
+      <text font-size="8.5" letter-spacing="1.8" stroke="none" text-anchor="middle"><textPath href="#ab${id}" startOffset="50%">PEDALITO · CABA</textPath></text>
+      <text x="60" y="67" font-size="24" stroke="none" text-anchor="middle">${esc(iniciales(l.nombre))}</text>
+      <text x="60" y="77" font-size="6.5" letter-spacing="1" stroke="none" text-anchor="middle">${esc(fecha)}</text>
+      <text x="14" y="63" font-size="8" stroke="none" text-anchor="middle">★</text><text x="106" y="63" font-size="8" stroke="none" text-anchor="middle">★</text>
+    </g></svg>`;
+}
 function selloHTML(l, visitado, extra = "") {
-  const f = visitado && estado.sellos?.[l.id] ? new Date(estado.sellos[l.id]).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
-  const interior = visitado && SELLOS_ARTE.has(String(l.id)) ? `<img src="img/sellos/${l.id}.png" alt="">` : `<b>${esc(iniciales(l.nombre))}</b>`;
-  return `<div class="sello ${visitado ? "" : "vacio"} ${extra}" ${visitado ? "" : 'aria-label="Sello por descubrir"'}>
-    <div class="sello-marca">${visitado ? interior : "?"}</div><span>${esc(l.nombre)}</span>${f ? `<small>${esc(f)}</small>` : ""}</div>`;
+  const f = visitado && estado.sellos?.[l.id] ? new Date(estado.sellos[l.id]).toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "") : "";
+  if (!visitado) return `<div class="sello vacio ${extra}" aria-label="Sello por descubrir"><div class="sello-marca">?</div><span>${esc(nombreCorto(l.nombre, 30))}</span></div>`;
+  const rot = ((Number(l.id) * 37) % 23) - 11;                          // cada sello cae con su propia inclinación
+  const interior = SELLOS_ARTE.has(String(l.id)) ? `<img src="img/sellos/${l.id}.png" alt="">` : selloSVG(l, (f || new Date().toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "")).toUpperCase());
+  return `<div class="sello ${extra}"><div class="sello-marca tinta" style="--rot:${rot}deg">${interior}</div><span>${esc(nombreCorto(l.nombre, 30))}</span>${f ? `<small>${esc(f)}</small>` : ""}</div>`;
 }
 function pintarPasaporte() {
   const visitados = estado.visitados.map(porId).filter(Boolean), vistos = new Set(visitados.map(l => l.id));
-  const hotspots = LUGARES.filter(l => l.verificado);
-  const paginas = new Map(ZONA.barrios.map(b => [sinTildes(b), { nombre: b, sellos: [], faltan: [] }]));
+  const hotspots = LUGARES.filter(l => l.verificado);                  // los 30 lugares curados a mano (codigo/lugares_verificados.json)
+  const paginas = new Map(ZONA.barrios.map(b => [sinTildes(b), { nombre: b, sellos: [], faltan: [] }]));   // los 12 barrios de la zona que cubre Pedalito
   const pagina = l => { const k = sinTildes(l.barrio); if (!paginas.has(k)) paginas.set(k, { nombre: l.barrio, sellos: [], faltan: [] }); return paginas.get(k); };
   visitados.forEach(l => pagina(l).sellos.push(l));
   hotspots.filter(l => !vistos.has(l.id)).forEach(l => pagina(l).faltan.push(l));
   const deLosHotspots = hotspots.filter(l => vistos.has(l.id)).length;
   $("#pasaporte-cuenta").textContent = `${visitados.length} ${visitados.length === 1 ? "sello" : "sellos"} · ${deLosHotspots} de ${hotspots.length} hotspots`;
-  $("#pasaporte-paginas").innerHTML = [...paginas.values()].filter(p => p.sellos.length + p.faltan.length).map((p, i) => `
-    <section class="pagina-pasaporte" style="--tinta:${TINTAS[i % TINTAS.length]}">
-      <header><h2>${esc(p.nombre)}</h2><span>${p.sellos.length} ${p.sellos.length === 1 ? "sello" : "sellos"}</span></header>
+  const con = [...paginas.values()].filter(p => p.sellos.length + p.faltan.length);
+  const hojas = [`<div class="pas-hoja" data-i="0"><div class="pas-cara pas-frente pas-tapa" aria-label="Tapa del pasaporte">
+      <div class="pas-tapa-arriba">${PERSONAJES.portada()}
+        <small>Pasaporte cultural</small></div>
+      <div class="pas-banda"><i class="pas-regla" aria-hidden="true"></i><b>PEDALITO</b><b>PASAPORTE</b><b>CULTURAL</b><small>Buenos Aires · Ciudad</small></div></div>
+      <div class="pas-cara pas-dorso"></div></div>`,
+    ...con.map((p, i) => `<div class="pas-hoja" data-i="${i + 1}"><div class="pas-cara pas-frente pas-papel">
+      <header><span class="pas-barrio">${esc(p.nombre)}</span><span>${p.sellos.length} de ${p.sellos.length + p.faltan.length}</span></header>
       <div class="sellos">${p.sellos.map(l => selloHTML(l, true)).join("")}${p.faltan.map(l => selloHTML(l, false)).join("")}</div>
-    </section>`).join("") || `<p class="nota">Todavía no hay sellos. Hacé tu primer recorrido.</p>`;
+      <footer>— ${i + 1} —</footer></div><div class="pas-cara pas-dorso pas-papel"></div></div>`)];
+  const libro = $("#pas-libro"); libro.dataset.i = 0; libro.dataset.n = hojas.length;
+  $("#pasaporte-paginas").innerHTML = hojas.join("");
+  $$("#pasaporte-paginas .pas-hoja").forEach((h, i) => { h.style.setProperty("--z", hojas.length - i); h.classList.remove("volteada", "pasada"); });
+  pasarHoja(0);
 }
-
+/** Lleva el pasaporte a la página `i` (0 = cerrado): las hojas anteriores se dan vuelta como en un libro. */
+function pasarHoja(i) {
+  const libro = $("#pas-libro"), hojas = $$("#pasaporte-paginas .pas-hoja"), n = hojas.length;
+  i = Math.max(0, Math.min(i, n - 1)); libro.dataset.i = i; libro.classList.toggle("abierto", i > 0);
+  hojas.forEach((h, k) => {
+    const vuelta = k < i; h.classList.toggle("volteada", vuelta);
+    clearTimeout(h._t);
+    if (vuelta) h._t = setTimeout(() => h.classList.add("pasada"), 900); else h.classList.remove("pasada");
+  });
+}
+// El pasaporte se pasa con el dedo: la hoja sigue al dedo mientras arrastrás y, al soltar, se termina de dar vuelta o vuelve.
+(() => {
+  const libro = $("#pas-libro"); let x0 = null, hoja = null, dir = 0, p = 0, movio = false;
+  const hojas = () => $$("#pasaporte-paginas .pas-hoja");
+  libro.addEventListener("pointerdown", e => { x0 = e.clientX; movio = false; hoja = null; libro.setPointerCapture?.(e.pointerId); });
+  libro.addEventListener("pointermove", e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, i = Number(libro.dataset.i), n = hojas().length;
+    if (Math.abs(dx) > 6) movio = true;
+    if (!hoja) {
+      if (dx < -6 && i < n - 1) { hoja = hojas()[i]; dir = -1; }                       // hacia la izquierda: pasa la hoja de arriba
+      else if (dx > 6 && i > 0) { hoja = hojas()[i - 1]; dir = 1; }                    // hacia la derecha: vuelve la anterior
+      if (hoja) { hoja.classList.add("arrastrando"); hoja.classList.remove("pasada"); }
+    }
+    if (hoja) {
+      const ancho = libro.clientWidth * 0.9;
+      p = dir < 0 ? Math.min(1, Math.max(0, -dx / ancho)) : Math.min(1, Math.max(0, 1 - dx / ancho));   // 0 = hoja cerrada, 1 = dada vuelta
+      hoja.style.transform = `rotateY(${-179 * p}deg)`;
+    }
+  });
+  const soltar = () => {
+    if (x0 === null) return; x0 = null;
+    const i = Number(libro.dataset.i);
+    if (hoja) {
+      hoja.classList.remove("arrastrando"); hoja.style.transform = "";
+      if (dir < 0) pasarHoja(p > 0.3 ? i + 1 : i); else pasarHoja(p < 0.7 ? i - 1 : i);
+      hoja = null;
+    } else if (!movio && i === 0) pasarHoja(1);                                       // un toque en la tapa: se abre
+  };
+  libro.addEventListener("pointerup", soltar); libro.addEventListener("pointercancel", soltar);
+})();
 // ---------- 03 · Mapa del Home ----------
 // Mapa en vivo: se arrastra y se hace zoom. Muestra tu punto de salida y las estaciones EcoBici vigentes.
 // Cada estación es un círculo con la cantidad de bicis disponibles AHORA (js/disponibilidad.js, API de EcoBici):
@@ -630,6 +734,7 @@ function pintarPasaporte() {
 let marcaHome;
 const DISP = window.PedalitoDisponibilidad;
 const COLOR_NIVEL = { alta: "var(--n-alta)", media: "var(--n-media)", baja: "var(--n-baja)" };    // colores de la ESTIMACIÓN (sin datos en vivo)
+const NIVEL_EST = { baja: "1", media: "2", alta: "3" };                      // sin datos en vivo: la estimación manda el color
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Texto corto de disponibilidad de una estación: real ("7 bicis ahora") o estimado ("bicis: media (estimado)"). */
@@ -647,20 +752,19 @@ function dispTexto(est, clave) {
 function pintarPin(el, numero, clave, sinDatos = "") {
   const v = DISP.de(numero);
   el.classList.add("est-pin"); el.classList.remove("claro", "estimado");   // sin pisar "maplibregl-marker": si no, el círculo pierde su posición en el mapa
+  el.textContent = "E"; el.style.background = "";                    // cuadrado con una E; el color (data-nivel) dice cuánto hay
   if (v) {
-    const n = clave === "bicis" ? v.bicis : v.anclajes, nv = DISP.nivelDe(n, v.capacidad);
-    el.textContent = n; el.style.background = nv.color; el.classList.toggle("claro", nv.claro);
-    el.setAttribute("aria-label", `${dispTexto({ numero }, clave)}`);
-    return true;
+    const n = clave === "bicis" ? v.bicis : v.anclajes, pct = v.capacidad ? 100 * n / v.capacidad : 0;
+    el.dataset.nivel = n === 0 ? "0" : pct <= 35 ? "1" : pct <= 70 ? "2" : "3";
+    el.setAttribute("aria-label", `${dispTexto({ numero }, clave)}`); return true;
   }
-  el.textContent = sinDatos; el.style.background = ""; el.classList.add("estimado");
   return false;
 }
 
 /** Sin datos en vivo: pinta el círculo con el color de la estimación (rojo bajo, naranja medio, amarillo alto). */
 function pintarEstimado(el, est, clave) {
   const p = PRED.predecirEstacion(est.numero, new Date(), 0), nv = clave === "bicis" ? p.nivelBicis : p.nivelAnclajes;
-  el.style.background = COLOR_NIVEL[nv]; el.classList.add("claro");
+  el.textContent = "E"; el.style.background = ""; el.dataset.nivel = NIVEL_EST[nv] || "0";
 }
 
 function popupEstacion(e) {
@@ -690,9 +794,9 @@ function pintarEstacionesEn(mapa) {
       });
       pin = { marker, el }; pines.set(e.numero, pin);
     }
-    if (!pintarPin(pin.el, e.numero, "bicis")) {                      // estimación: color según la probabilidad de bicis
+    if (!pintarPin(pin.el, e.numero, "bicis")) {
       const p = PRED.predecirEstacion(e.numero, new Date(), 0);
-      pin.el.style.background = COLOR_NIVEL[p.nivelBicis];
+      pin.el.dataset.nivel = NIVEL_EST[p.nivelBicis] || "0";
       pin.el.setAttribute("aria-label", `${e.nombre}: bicis ${p.nivelBicis} (estimado)`);
     }
   });
@@ -733,7 +837,7 @@ function dibujarCiclovias(mapa) {
     if (mapa.getSource("ciclovias")) return;
     mapa.addSource("ciclovias", { type: "geojson", data: window.PEDALITO_CICLOVIAS });
     mapa.addLayer({ id: "ciclovias", type: "line", source: "ciclovias", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#000", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 3.5, 17, 6], "line-opacity": 1 } });
+      paint: { "line-color": "#FF7A00", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 3.5, 17, 6], "line-opacity": 1 } });
   };
   if (mapa.isStyleLoaded()) agregar(); else mapa.on("style.load", agregar);
 }
@@ -780,7 +884,7 @@ function pintarMapaHome() {
   mapaHome.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   mapaHome.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
   const punto = document.createElement("div");
-  punto.style.cssText = "width:18px;height:18px;border-radius:50%;background:#000;border:3px solid #F4EFE6;box-shadow:0 0 0 2px #000";
+  punto.className = "yo-aqui"; punto.setAttribute("aria-label", "Estás acá");
   marcaHome = new maplibregl.Marker({ element: punto }).setLngLat([ORIGEN.lon, ORIGEN.lat]).addTo(mapaHome);
   pintarEstacionesHome(); pintarLugaresHome();
 }
@@ -812,7 +916,7 @@ cargarClima();
 // "Últimas fechas disponibles": actividades de noviembre que todavía no terminaron
 function pintarFechas() {
   const hoy = new Date().toISOString().slice(0, 10);
-  const lista = ACTIVIDADES.filter(a => !a.hasta || a.hasta >= hoy)
+  const lista = ACTIVIDADES.filter(a => (!a.hasta || a.hasta >= hoy) && porId(a.lugar_id))
     .sort((a, b) => (a.hasta || "9999") < (b.hasta || "9999") ? -1 : 1).slice(0, 8);
   $("#fechas").innerHTML = lista.map(a => {
     const lugar = porId(a.lugar_id);
@@ -835,7 +939,7 @@ async function pintarParaVos() {
     origen.textContent = nota;
   };
   if (!candidatos.length) { dibujar([], ""); return; }
-  dibujar(candidatos.slice(0, 6), "Ordenados por cercanía.");
+  dibujar(candidatos.slice(0, 6), "(Ordenados por cercanía)");
 
   const guardado = sessionStorage.getItem("pedalito_paravos");
   let ids = guardado ? JSON.parse(guardado) : null;
@@ -861,15 +965,70 @@ async function pintarTendencias() {
   const { items, origen } = await TEND.ranking(10);
   const lista = items.filter(t => porId(t.id));
   cont.innerHTML = lista.map((t, i) => {
-    const l = porId(t.id);
-    return tarjetaLugarHTML({ lugar: l, etiqueta: `PUESTO ${i + 1}`, titulo: l.nombre, textoSinImagen: l.categoria,
-      metas: [`${t.personas} persona${t.personas === 1 ? "" : "s"} · últimos 7 días`, `a ${fmtKm(desdeOrigen(l))}`] });
+    const l = porId(t.id), foto = l.img ? `style="background-image:url('${fotoUrl(l)}')"` : "";
+    return `<div class="tk${estado.destinos.includes(l.id) && !cortesPendientes.has(l.id) ? " sumado" : ""}" role="link" tabindex="0" data-id="${l.id}" data-grupo="${grupoDe(l.categoria)}" aria-label="${esc(l.nombre)}, puesto ${i + 1}">
+      <div class="tk-stub"><small>Puesto</small><b>${String(i + 1).padStart(2, "0")}</b></div>
+      <div class="tk-main">
+        <div class="tk-foto${l.img ? "" : " sin-imagen"}" ${foto}></div>
+        <div class="tk-info"><strong title="${esc(l.nombre)}">${esc(nombreCorto(l.nombre, 30))}</strong>
+          <span>${t.personas} persona${t.personas === 1 ? "" : "s"} · últimos 7 días</span><span>a ${fmtKm(desdeOrigen(l))}</span></div>
+        <button type="button" class="tk-usar">✂ Cortar y sumar</button>
+      </div></div>`;
   }).join("") || `<p class="nota">Todavía no hay visitas esta semana. Cuando alguien inicie un recorrido, sus hotspots aparecen acá.</p>`;
   nota.textContent = !lista.length ? "" : origen === "servidor"
     ? "Personas distintas que iniciaron un recorrido con ese hotspot, de hoy a 7 días atrás. Se actualiza todos los días."
     : "Sin conexión con el servidor: se muestran solo tus visitas de los últimos 7 días.";
+  efectoTalonario();
+  [...cortesPendientes].forEach(id => {
+    const t = cont.querySelector(`.tk[data-id="${id}"]`);
+    if (t && estado.destinos.includes(id) && pantallaActual === "inicio") { cortesPendientes.delete(id); setTimeout(() => cortarTicket(t), 700); }
+  });
 }
-
+/** Talonario: al deslizar, el ticket del centro queda de frente y los de los costados se inclinan. */
+function efectoTalonario() {
+  const cont = $("#tendencias"); if (!cont) return;
+  const mover = () => {
+    const c = cont.getBoundingClientRect(), centro = c.left + c.width / 2;
+    cont.querySelectorAll(".tk").forEach(t => {
+      const r = t.getBoundingClientRect(), o = Math.max(-1, Math.min(1, (r.left + r.width / 2 - centro) / (c.width / 2)));
+      t.style.setProperty("--o", o.toFixed(3)); t.style.setProperty("--a", Math.abs(o).toFixed(3)); t.style.zIndex = 10 - Math.round(Math.abs(o) * 10);
+    });
+  };
+  if (!cont._efecto) { let q = 0; cont.addEventListener("scroll", () => { cancelAnimationFrame(q); q = requestAnimationFrame(mover); }, { passive: true }); cont._efecto = true; }
+  mover(); setTimeout(mover, 300);
+}
+// Talonario: tocar el ticket abre el hotspot; solo el botón "Cortar y sumar" lo corta (y lo suma al recorrido). Queda solo el número; tocarlo lo devuelve.
+function alternarEnRecorrido(id) {
+  const l = porId(id), i = estado.destinos.indexOf(id);
+  if (i >= 0) { estado.destinos.splice(i, 1); aviso(`${l.nombre} salió de tu recorrido.`); }
+  else if (estado.destinos.length >= MAX_DESTINOS) { aviso(`Podés sumar hasta ${MAX_DESTINOS} hotspots.`); return null; }
+  else { estado.destinos.push(id); plan.modo = "destino"; aviso(`${l.nombre} sumado (${estado.destinos.length}). Mirá tu ruta en Pedalear.`); }
+  plan.tramos = null; guardarEstado(); pintarCaja();
+  return estado.destinos.includes(id);
+}
+/** Animación de corte: el ticket se separa por la perforación y vuela; después solo queda el número. */
+function cortarTicket(t) {
+  vibrar(25);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { t.classList.add("sumado"); return; }
+  const cont = $("#tendencias");
+  cont.scrollTo({ left: t.offsetLeft - (cont.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
+  t.classList.add("cortando");
+  setTimeout(() => { t.classList.remove("cortando"); t.classList.add("sumado"); }, 650);
+}
+$("#tendencias").addEventListener("click", e => {
+  const t = e.target.closest(".tk"); if (!t) return;
+  const id = Number(t.dataset.id), esta = estado.destinos.includes(id);
+  if (e.target.closest(".tk-usar")) {                                  // botón: corta y suma
+    if (esta) return;
+    cortesPendientes.add(id);                                          // para que el talonario no lo marque de golpe: lo corta la animación
+    const ok = alternarEnRecorrido(id); cortesPendientes.delete(id);
+    if (ok) cortarTicket(t);
+    return;
+  }
+  if (esta) { if (e.target.closest(".tk-stub")) { alternarEnRecorrido(id); t.classList.remove("sumado"); } return; }   // solo el número: tocarlo devuelve el ticket
+  location.hash = `lugar/${id}`;                                       // el resto del ticket: abre el hotspot
+});
+$("#tendencias").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("tk")) { e.preventDefault(); location.hash = `lugar/${e.target.dataset.id}`; } });
 // ---------- 04 · Explorar ----------
 const COLOR_TARJETA = { naranja: "#000", celeste: "#000", verde: "#000", rosa: "#000" };
 const ZONA_FOCO = 90;             // px de scroll en los que una tarjeta pasa de tamaño normal a agrandada (= lo que se asoma de cada tarjeta apilada)
@@ -947,7 +1106,7 @@ function pintarMapaExplorar() {
     mapaExp.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     mapaExp.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
     const punto = document.createElement("div");
-    punto.style.cssText = "width:18px;height:18px;border-radius:50%;background:#000;border:3px solid #F4EFE6;box-shadow:0 0 0 2px #000";
+    punto.className = "yo-aqui"; punto.setAttribute("aria-label", "Estás acá");
     marcaExp = new maplibregl.Marker({ element: punto }).setLngLat([ORIGEN.lon, ORIGEN.lat]).addTo(mapaExp);
     mapaExp.jumpTo({ padding: paddingMapaCompartido() });
     recordarVista(mapaExp, "exp");
@@ -975,13 +1134,15 @@ function semanaHTML(h) {
     return `<li class="dia ${d.cerrado ? "cerrado" : "abierto"} ${i === hoy ? "hoy" : ""}" ${i === hoy ? 'aria-current="date"' : ""}><b>${HOR.INICIAL[i]}</b>${horas}</li>`;
   }).join("");
 }
+/** Semana "vacía" (Lu Ma Mi…) que se muestra al 30 % cuando no hay un horario que mostrar. */
+const semanaSinDatos = () => `<ul class="semana sin-datos" aria-hidden="true">${HOR.INICIAL.map(i => `<li class="dia"><b>${i}</b></li>`).join("")}</ul>`;
 function pintarHorarios(l) {
   const cont = $("#detalle-horarios"), h = HOR.interpretar(l.horario);
   const fuente = [l.cerrado ? `Cerrado: ${esc(l.cerrado)}.` : "", l.fuente_horario ? `Fuente: ${esc(l.fuente_horario)}.` : ""].filter(Boolean).join(" ");
   const pie = `<p class="horarios-nota">${fuente} Verificá horarios antes de salir.</p>`;
-  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p><p class="horarios-texto">Este hotspot no tiene horario cargado.</p>${pie}`; return; }
+  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">Este hotspot no tiene horario cargado.</p>${pie}`; return; }
   if (!h.ok || h.dudoso) {
-    cont.innerHTML = `<p class="etiqueta">Horarios</p><p class="horarios-texto">${esc(l.horario)}</p>
+    cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">${esc(l.horario)}</p>
       <p class="horarios-nota">No pudimos ordenar este horario con certeza, así que lo mostramos tal como figura en los datos.</p>${pie}`;
     return;
   }
@@ -1001,14 +1162,12 @@ function pintarLugar(id) {
   $("#detalle-categoria").textContent = l.categoria; $("#detalle-categoria").dataset.grupo = grupoDe(l.categoria);
   $("#detalle-bloque").dataset.grupo = grupoDe(l.categoria); $("#lugar").dataset.grupo = grupoDe(l.categoria); $("#detalle-lateral-texto").textContent = l.categoria;
   $("#detalle-nombre").textContent = l.nombre;
-  $("#detalle-meta").textContent = `${fmtKm(desdeOrigen(l))} · ${l.barrio}`;
-  $("#detalle-desc").textContent = `${l.direccion}. Estación EcoBici más cercana a ${l.dist_m} m.`;
+  $("#detalle-meta").textContent = l.nombre.replace(/\s*\([^)]*\)/g, "").trim();   // sin lo que va entre paréntesis
+  $("#detalle-desc").textContent = `${l.direccion}. Estación EcoBici más cercana a ${l.dist_m} m.\n${l.barrio}`;
   pintarHorarios(l);
   $("#detalle-ficha").innerHTML = fichaDeLugar(l);
   const credito = $("#detalle-credito");
-  credito.hidden = !l.foto && !l.imgCategoria;
-  if (l.imgCategoria) credito.textContent = "Imagen ilustrativa de la categoría: no es una foto de este lugar.";
-  if (l.foto) credito.innerHTML = `Foto: ${esc(l.foto.autor)} · <a href="${esc(l.foto.pagina)}" target="_blank" rel="noopener">${esc(l.foto.licencia)}</a> · Wikimedia Commons`;
+  credito.hidden = true;
   const guardado = estado.guardados.includes(l.id);
   $("#guardar-lugar").textContent = guardado ? "♥" : "♡";
   $("#guardar-lugar").onclick = () => {
@@ -1017,7 +1176,7 @@ function pintarLugar(id) {
     guardarEstado(); pintarLugar(id);
   };
   $("#detalle-sumar").onclick = () => {
-    if (!estado.destinos.includes(l.id) && estado.destinos.length < MAX_DESTINOS) estado.destinos.push(l.id);
+    if (!estado.destinos.includes(l.id) && estado.destinos.length < MAX_DESTINOS) { estado.destinos.push(l.id); cortesPendientes.add(l.id); }
     plan.modo = "destino"; plan.tramos = null; guardarEstado(); aviso(`${l.nombre} se sumó a tu recorrido.`); volver();   // vuelve a donde estabas (Inicio, Explorar…)
   };
 }
@@ -1116,7 +1275,7 @@ function dibujarMiRuta() {
   $("#impacto-co2").textContent = `${(d.mBici / 1000 * KG_CO2_POR_KM_AUTO).toFixed(1).replace(".", ",")} kg`;
   $("#impacto-ciclo").textContent = d.pctCiclo == null ? "–" : `${d.pctCiclo}%`;
   $("#chip-ciclo").hidden = d.pctCiclo == null; $("#chip-ciclo").textContent = `${d.pctCiclo}% por ciclovía`;
-  $("#chip-bicis").hidden = false; $("#chip-bicis").textContent = DISP.estado.enVivo ? "EcoBici en vivo" : "EcoBici estimada";
+  $("#chip-bicis").hidden = true;                                       // sin el número de bicis en el mapa, ese cartel no aporta
 
   // Itinerario: punto de partida (con la estación donde retirás la bici) y cada parada
   const retiro = plan.tramos.find(t => t.modo === "bici")?.retiro;
@@ -1157,14 +1316,21 @@ function prepararMapaMiRuta() {
     mapaMiRuta.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     mapaMiRuta.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
     const punto = document.createElement("div");
-    punto.style.cssText = "width:18px;height:18px;border-radius:50%;background:#000;border:3px solid #fff;box-shadow:0 0 0 2px #000";
+    punto.className = "yo-aqui"; punto.setAttribute("aria-label", "Estás acá");
     marcaMiRuta = new maplibregl.Marker({ element: punto }).setLngLat([ORIGEN.lon, ORIGEN.lat]).addTo(mapaMiRuta);
     recordarVista(mapaMiRuta, "ruta");
   } else {
     mapaMiRuta.resize(); marcaMiRuta.setLngLat([ORIGEN.lon, ORIGEN.lat]);
     aplicarVista(mapaMiRuta, "ruta", hojaPlanificar);                          // la vista que dejaste en Inicio o Explorar
   }
-  pintarLugaresEn(mapaMiRuta); pintarEstacionesEn(mapaMiRuta); aplicarCapas();
+  pintarEstacionesEn(mapaMiRuta); atenuarEstacionesLejanas(); aplicarCapas();   // hotspots: solo los elegidos, que se pintan numerados
+}
+/** Estaciones a más de 0,5 km del punto de partida y de las paradas: con baja opacidad. */
+function atenuarEstacionesLejanas() {
+  const pines = pinesPorMapa.get(mapaMiRuta); if (!pines) return;
+  const refs = [ORIGEN, ...(plan.ids?.length ? plan.ids : estado.destinos).map(porId).filter(Boolean)];
+  const km = (a, b) => { const r = x => x * Math.PI / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  ESTACIONES.forEach(e => { const pin = pines.get(e.numero); if (pin) pin.el.classList.toggle("lejana", !refs.some(r => km(r, e) <= 0.5)); });
 }
 
 /** Líneas de la ruta (a pie punteada, en bici continua) sobre el mapa compartido. `d` = datos de la ruta, o null para limpiarlas. */
@@ -1186,7 +1352,7 @@ function limpiarMarcasRuta() { marcasRuta.forEach(x => x.remove()); marcasRuta =
 /** Mientras se elige la estación: el mapa muestra las tres opciones y los hotspots sumados (numerados). */
 function pintarMapaEstaciones(cerca) {
   prepararMapaMiRuta(); if (!mapaMiRuta) return;
-  limpiarMarcasRuta(); ponerLineasRuta(null);
+  limpiarMarcasRuta(); ponerLineasRuta(null); atenuarEstacionesLejanas();
   cerca.forEach(est => {
     const el = document.createElement("div");
     if (!pintarPin(el, est.numero, "bicis", "E")) pintarEstimado(el, est, "bicis");
@@ -1202,7 +1368,7 @@ function pintarMapaEstaciones(cerca) {
 /** Con la ruta armada: líneas, estaciones de retiro y devolución, y las paradas numeradas, sobre el mismo mapa. */
 function pintarMapaMiRuta(d) {
   prepararMapaMiRuta(); if (!mapaMiRuta) return;
-  limpiarMarcasRuta(); ponerLineasRuta(d);
+  limpiarMarcasRuta(); ponerLineasRuta(d); atenuarEstacionesLejanas();
   d.validos.filter(t => t.modo === "bici").forEach(t => [[t.retiro, t.desde, "bicis"], [t.devolucion, t.hasta, "anclajes"]].forEach(([est, p, clave]) => {   // estaciones: cuadrados
     const el = document.createElement("div");
     if (!pintarPin(el, est.numero, clave, "E")) pintarEstimado(el, est, clave);
@@ -1239,6 +1405,12 @@ function modoCaja() {
   return estado.destinos.length && !seguir ? "nuevo" : c ? "seguir" : null;
 }
 function pintarCaja() {
+  $$("#tendencias .tk").forEach(t => {                                 // el talonario sigue a tu recorrido
+    if (t.classList.contains("cortando")) return;
+    const en = estado.destinos.includes(Number(t.dataset.id));
+    if (!en) t.classList.remove("sumado");
+    else if (!t.classList.contains("sumado") && !cortesPendientes.has(Number(t.dataset.id))) t.classList.add("sumado");   // (los que acabás de sumar se cortan con animación al volver)
+  });
   const caja = $("#caja-recorrido"), modo = modoCaja(), c = estado.enCurso;
   const ver = !!modo && ["inicio", "explorar", "perfil"].includes(pantallaActual);
   caja.hidden = false; caja.classList.toggle("visible", ver);
@@ -1587,6 +1759,7 @@ function etiquetaBoton() {
 
 function pintarPaso() {
   const p = guia.pasos[guia.i]; if (!p) return;
+  (guia.t ||= {})[guia.i] ??= Date.now();                  // cuándo llegaste a este paso (para saber cuánto estuviste en cada lugar)
   const llegada = p.tipo === "lugar" || p.tipo === "final";
   // Etapa 1 (retirar la bici): el círculo muestra cuántas bicis hay ahora. Etapa 2 (dejarla): cuántos anclajes libres hay.
   const esEstacion = p.tipo === "retiro" || p.tipo === "devolucion", clave = p.tipo === "retiro" ? "bicis" : "anclajes";
@@ -1620,7 +1793,7 @@ function celebrarLlegada(p) {
   if (p.celebrado) return;
   p.celebrado = true;
   vibrar([200, 80, 200]);
-  GUIA.celebrar(`¡Llegaste a ${p.tipo === "devolucion" ? `la ${p.nombre}` : p.nombre}!`);
+  PERSONAJES.celebrar(`¡Llegaste a ${p.tipo === "devolucion" ? `la ${p.nombre}` : p.nombre}!`);
 }
 
 /** Pasa al paso siguiente. `manual`: se tocó el botón (se da por hecho que llegaste, así que si es una llegada se festeja). */
@@ -1633,6 +1806,27 @@ function avanzar(manual) {
   if (manual && p.celebra) celebrarLlegada(p);
 }
 
+/** Guarda el punto del GPS en el track del recorrido (si te moviste al menos 10 m y la precisión es razonable). */
+function registrarPunto(yo, precision) {
+  const rec = estado.rec; if (!rec || precision > 60) return;
+  const ult = rec.track.at(-1);
+  if (ult && GUIA.aMetros([ult[1], ult[0]], [yo.lon, yo.lat]) < 10) return;
+  if (rec.track.length < 4000) rec.track.push([+yo.lat.toFixed(6), +yo.lon.toFixed(6), Date.now()]);
+  if (rec.track.length % 15 === 0) guardarEstado();
+}
+/** Al terminar: arma el ticket con los hotspots que la persona sumó y llegó a visitar, y lo guarda para el perfil. */
+function crearTicketDelRecorrido() {
+  const u = estado.ultimo, rec = estado.rec; if (!u || !rec) return;
+  const idx = guia.pasos.map((p, i) => (p.tipo === "lugar" || p.tipo === "final") ? i : -1).filter(i => i >= 0);
+  const llegados = Math.min(u.ids.length, idx.filter(i => i <= guia.i).length) || u.ids.length, fin = new Date();
+  const visitados = u.ids.slice(0, llegados).map((id, k) => {
+    const t0 = guia.t?.[idx[k]], t1 = guia.t?.[idx[k] + 1] ?? fin.getTime();
+    return { id, dwellMin: t0 ? Math.max(0, Math.round((t1 - t0) / 60000)) : 0 };
+  });
+  const ticket = TICKET.crear({ rec, visitados, numero: String(estado.tickets.length + 1).padStart(4, "0"), fin });
+  estado.tickets.unshift(ticket); u.ticketId = ticket.id; estado.rec = null;
+}
+
 // Con GPS: la guía avanza sola al llegar a cada punto. Sin GPS (permiso negado o escritorio): se avanza con el botón.
 function seguirGPS() {
   if (!navigator.geolocation) { guia.sinGPS = true; return; }
@@ -1640,9 +1834,10 @@ function seguirGPS() {
   guia.watch = navigator.geolocation.watchPosition(pos => {
     guia.sinGPS = false; guia.hayFix = true;
     const yo = { lat: pos.coords.latitude, lon: pos.coords.longitude }, precision = pos.coords.accuracy || 0;
+    registrarPunto(yo, precision);
     if (mapa && !marcaYo) {
       const punto = document.createElement("div");
-      punto.style.cssText = "width:18px;height:18px;border-radius:50%;background:#000;border:3px solid #F4EFE6;box-shadow:0 0 0 2px #000";
+      punto.className = "yo-aqui"; punto.setAttribute("aria-label", "Estás acá");
       marcaYo = new maplibregl.Marker({ element: punto }).setLngLat([yo.lon, yo.lat]).addTo(mapa);
     }
     marcaYo?.setLngLat([yo.lon, yo.lat]);
@@ -1693,6 +1888,10 @@ function soltarPantalla() { try { bloqueoPantalla?.release(); } catch { /* nada 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) mantenerPantalla(); });
 
 function iniciarGuia() {
+  if (guia.i === 0 || !estado.rec) {                       // al arrancar se empieza a grabar el recorrido (hora, track GPS y ruta planificada)
+    const ruta = plan.tramos.filter(t => t.rutas?.length).flatMap(t => t.rutas[t.elegida || 0].coords), salto = Math.max(1, Math.ceil(ruta.length / 400));
+    estado.rec = { inicio: new Date().toISOString(), track: [], ruta: ruta.filter((_, i) => i % salto === 0) }; guia.t = {};
+  }
   if (guia.i === 0) {                                      // al arrancar se guarda el resumen para el cierre
     estado.ultimo = { km: plan.km, mPie: plan.mPie, ids: [...plan.ids], estaciones: plan.estaciones, minutos: plan.minutosTotal, hasta: plan.hasta?.nombre || null };
   }
@@ -1725,53 +1924,62 @@ function distanciaARuta(aqui) {
 $("#iniciar").addEventListener("click", () => {
   if (!plan.tramos || !guia.pasos.length) return;
   if (!guia.activa) { iniciarGuia(); return; }
-  if (guia.i >= guia.pasos.length - 1) { pausarGuia(); estado.enCurso = null; guardarEstado(); location.hash = "cierre"; return; }   // fin: va directo a calificar
+  if (guia.i >= guia.pasos.length - 1) { pausarGuia(); estado.enCurso = null; crearTicketDelRecorrido(); guardarEstado(); location.hash = "cierre"; return; }   // fin: va directo a calificar
   avanzar(true);
 });
 
 // ---------- 08 · Cierre ----------
 function pintarCierre() {
   const u = estado.ultimo; if (!u) { location.hash = "planificar"; return; }
-  $("#cierre-km").textContent = fmtKm(u.km);
-  $("#cierre-lugares").textContent = `${u.ids.length} hotspot${u.ids.length > 1 ? "s" : ""} visitado${u.ids.length > 1 ? "s" : ""}`;
+  const t = estado.tickets.find(x => x.id === u.ticketId);
+  $("#cierre-ticket").innerHTML = t ? `<div class="pt-flota"><div class="pt-sombra">${TICKET.ticketHTML(t)}</div></div>` : `<p class="nota">No hay ticket para este recorrido.</p>`;
+  if (t) TICKET.montarMapas($("#cierre-ticket"), [t]);
+  $("#cierre-evaluar").hidden = !t;
+  if (t) $("#calificar").innerHTML = TICKET.evaluacionHTML(t, estado.calificaciones);
   // Pirueta: cada lugar nuevo se estampa en el pasaporte (solo la primera vez que se muestra este cierre)
   const nuevos = u.ids.filter(id => !estado.visitados.includes(id)).map(porId).filter(Boolean), caja = $("#sellos-nuevos");
-  $("#sellos-titulo").hidden = caja.hidden = !nuevos.length;
+  $("#sellos-capsula").hidden = !nuevos.length; $("#sellos-n").textContent = nuevos.length === 1 ? "1 sello nuevo" : `${nuevos.length} sellos nuevos`;
   if (nuevos.length && !caja.dataset.listo) {
     caja.dataset.listo = "1";
     caja.innerHTML = nuevos.map((l, i) => `<div style="--d:${(0.35 + i * 0.5).toFixed(2)}s;--tinta:${TINTAS[i % TINTAS.length]}">${selloHTML(l, true, "estampa")}</div>`).join("");
     vibrar([30, 80, 30]);
   }
-  // Dos preguntas por hotspot: qué te pareció el lugar y qué te pareció la experiencia (1 a 5 estrellas cada una)
-  const estrellas = (l, tema, n, etiqueta) => `<div class="pregunta"><span>${etiqueta}</span><span class="estrellas" role="group" aria-label="${etiqueta}: ${esc(l.nombre)}">
-      ${[1, 2, 3, 4, 5].map(i => `<button data-lugar="${l.id}" data-tema="${tema}" data-n="${i}" aria-label="${i} de 5">${i <= n ? "★" : "☆"}</button>`).join("")}</span></div>`;
-  $("#calificar").innerHTML = u.ids.map(porId).map(l => {
-    const c = calificacionDe(l.id);
-    return `<div class="calificacion"><strong>${esc(l.nombre)}</strong>
-      ${estrellas(l, "lugar", c.lugar, "¿Qué te pareció el lugar?")}${estrellas(l, "experiencia", c.experiencia, "¿Qué te pareció la experiencia?")}</div>`;
-  }).join("");
 }
-/** Calificación de un hotspot: { lugar, experiencia }. Las guardadas antes con un solo número cuentan como "lugar". */
+/** Calificación de un hotspot: { lugar (1 a 5), chips, omitido }. Las guardadas con el formato anterior siguen valiendo como "lugar". */
 function calificacionDe(id) {
   const c = estado.calificaciones[id];
-  return typeof c === "number" ? { lugar: c, experiencia: 0 } : { lugar: c?.lugar || 0, experiencia: c?.experiencia || 0 };
+  return typeof c === "number" ? { lugar: c, experiencia: 0, chips: [] } : { lugar: c?.lugar || 0, experiencia: c?.experiencia || 0, chips: c?.chips || [], omitido: !!c?.omitido };
 }
 $("#calificar").addEventListener("click", e => {
-  const b = e.target.closest("button[data-n]"); if (!b) return;
-  estado.calificaciones[b.dataset.lugar] = { ...calificacionDe(b.dataset.lugar), [b.dataset.tema]: Number(b.dataset.n) };
-  guardarEstado(); pintarCierre();
+  const b = e.target.closest("button"), card = b?.closest(".pt-eval-card"), cont = b?.closest(".pt-eval"); if (!card) return;
+  const id = card.dataset.lugar, c = calificacionDe(id), i = Number(card.dataset.i);
+  if (b.dataset.score) {
+    card.querySelectorAll("[data-score]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    Object.assign(c, { lugar: Number(b.dataset.score), omitido: false }); card.querySelector(".pt-sig").disabled = false;
+  } else if (b.dataset.chip) {
+    const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
+    c.chips = on ? [...c.chips, b.dataset.chip] : c.chips.filter(x => x !== b.dataset.chip);
+  } else if (b.classList.contains("pt-skip")) {
+    Object.assign(c, { lugar: 0, chips: [], omitido: true }); TICKET.irEvaluacion(cont, i + 1);
+  } else if (b.classList.contains("pt-sig")) {
+    TICKET.irEvaluacion(cont, i + 1);
+  }
+  estado.calificaciones[id] = c; guardarEstado();
 });
 $("#guardar-volver").addEventListener("click", () => {
   const u = estado.ultimo; if (!u) return;
-  estado.km += u.km; estado.salidas += 1;
-  estado.historial.push({ fecha: new Date().toISOString(), km: u.km });
+  const kmReal = estado.tickets.find(x => x.id === u.ticketId)?.km ?? u.km;     // los km que se pedalearon de verdad
+  estado.km += kmReal; estado.salidas += 1;
+  estado.historial.push({ fecha: new Date().toISOString(), km: kmReal });
   u.ids.forEach(id => { if (!estado.visitados.includes(id)) estado.visitados.push(id); });
   estado.sellos = estado.sellos || {};
   u.ids.forEach(id => { if (!estado.sellos[id]) estado.sellos[id] = new Date().toISOString(); });
   $("#sellos-nuevos").dataset.listo = "";                 // el próximo cierre vuelve a estampar
   estado.destinos = []; plan.hasta = null; plan.modo = "destino";
   guardarEstado();
-  location.hash = "compartir";                  // el cierre del viaje sigue en Compartir
+  hojaInicio.poner(false);                      // sin paso de Compartir: vuelve directo a Inicio con el panel a la mitad
+  finalizado = true; navegaciones = 0; volviendo = true;
+  location.hash = "inicio";
 });
 
 // ---------- 09 · Perfil ----------
@@ -1781,19 +1989,40 @@ function kmDesde(dias) {
 }
 function pintarPerfil() {
   $("#km-total").textContent = fmtKm(estado.km);
-  $("#actividad-resumen").innerHTML = [
-    ["naranja", fmtKm(kmDesde(7)), "Esta semana"],
-    ["verde", fmtKm(kmDesde(30)), "Últimos 30 días"],
-    ["celeste", `${estado.salidas} salidas`, "Desde que empezaste"]
-  ].map(([c, t, d]) => `<div class="tarjeta-apilada ${c}"><strong>${t}</strong><span>${d}</span></div>`).join("");
-  $("#perfil-sellos").textContent = `${estado.visitados.length} ${estado.visitados.length === 1 ? "sello" : "sellos"} · ${LUGARES.filter(l => l.verificado && estado.visitados.includes(l.id)).length} de ${LUGARES.filter(l => l.verificado).length} hotspots`;
+  $("#perfil-titulo").textContent = estado.nombre || "Mi perfil";
+  $("#perfil-salidas").textContent = estado.salidas; $("#perfil-sellos-n").textContent = estado.visitados.length;
+  $("#perfil-foto").style.backgroundImage = estado.foto ? `url("${estado.foto}")` : ""; $("#perfil-foto").classList.toggle("sin-foto", !estado.foto);
+  pintarPasaporte();                                                  // el pasaporte aparece directo en el perfil
+  const talones = estado.tickets.slice(0, 12);                                  // del más reciente al más antiguo
+  $("#tickets-perfil").innerHTML = talones.map(t => `<div class="pt-talon"><div class="pt-sombra"><div class="pt-ticket">${TICKET.talonHTML(t)}</div></div></div>`).join(""); TICKET.montarMapas($("#tickets-perfil"), talones);
+  $("#tickets-perfil").hidden = !talones.length; $("#tickets-vacio").hidden = talones.length > 0;
   const favoritos = estado.guardados.map(porId).filter(Boolean);
-  $("#preferidos").innerHTML = favoritos.map(l => tarjetaLugarHTML({ lugar: l, etiqueta: "♥ PREFERIDO", titulo: l.nombre, textoSinImagen: l.categoria,
+  $("#preferidos").innerHTML = favoritos.map(l => tarjetaLugarHTML({ lugar: l, etiqueta: "♥", titulo: l.nombre, textoSinImagen: l.categoria,
     metas: [`${l.categoria} · ${l.barrio}`] })).join("");
   $("#preferidos").hidden = !favoritos.length; $("#preferidos-vacio").hidden = favoritos.length > 0;
   $("#mis-intereses").innerHTML = estado.intereses.map(i => `<span class="chip activo">${esc(i)}</span>`).join("");
 }
 
+// Tu foto del perfil: se achica a 800 px y se guarda en el navegador (no sale del celular).
+$("#perfil-cambiar").addEventListener("click", () => { $("#perfil-usuario").value = estado.nombre || ""; $("#perfil-error").hidden = true; $("#perfil-editar").hidden = false; });
+$("#perfil-cerrar").addEventListener("click", () => { $("#perfil-editar").hidden = true; });
+$("#perfil-editar").addEventListener("click", e => { if (e.target.id === "perfil-editar") $("#perfil-editar").hidden = true; });
+$("#perfil-cambiar-foto").addEventListener("click", () => $("#perfil-archivo").click());
+$("#perfil-guardar-nombre").addEventListener("click", () => {
+  const nombre = $("#perfil-usuario").value.trim(), error = $("#perfil-error");
+  if (!/^[\p{L}0-9._-]{3,20}$/u.test(nombre)) { error.hidden = false; error.textContent = "Elegí un nombre de 3 a 20 caracteres (letras, números, punto, guion)."; return; }
+  estado.usuario = nombre; estado.nombre = nombre; guardarEstado(); $("#perfil-editar").hidden = true; pintarPerfil();
+});
+$("#perfil-archivo").addEventListener("change", e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    estado.foto = c.toDataURL("image/jpeg", .85); URL.revokeObjectURL(url); guardarEstado(); pintarPerfil(); $("#perfil-editar").hidden = true;
+  };
+  img.src = url; e.target.value = "";
+});
 // ---------- 10 · Compartir ----------
 function pintarCompartir() {
   const u = estado.ultimo;
