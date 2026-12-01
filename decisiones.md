@@ -5,7 +5,7 @@ Qué probamos, qué descartamos y por qué. Las entradas más nuevas van arriba.
 ## 2026-09-28 · Datos y limpieza
 
 **Qué hicimos**
-- Acotamos todo el análisis a las comunas 1, 2, 4 y 14. En la primera etapa también incluimos la comuna 3 (Balvanera y San Cristóbal), que después sacamos del recorte final. Descartamos las otras comunas de todos los datasets.
+- Acotamos todo el análisis a las comunas 1, 2, 4 y 14. En la primera etapa también incluimos la comuna 3 (Balvanera y San Cristóbal), que después sacamos del recorte final. Entre las comunas 1, 3 y 14 decidimos sacar la 3: la 1 tiene más opciones culturalmente interesantes para el paseo, como San Telmo, que además conecta con La Boca (comuna 4), y la 14 (Palermo) tiene más infraestructura de bicisendas y estaciones de EcoBici. Descartamos las otras comunas de todos los datasets.
 - Dejamos como base los datasets de espacios culturales, ciclovías, usuarios EcoBici 2024 y conteo de ciclistas. Faltan estaciones y recorridos 2024, que son los que permiten medir uso por estación.
 - Elegimos 2024 como año de viajes porque es un año completo y coincide con el archivo de usuarios que ya teníamos.
 
