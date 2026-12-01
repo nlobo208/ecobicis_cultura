@@ -2133,3 +2133,21 @@ html body .stats-ruta span { display: block; font-size: 12px; font-weight: 400; 
 @media (prefers-reduced-motion: reduce) { .celebracion.entra .cel-rider, .celebracion.sale .cel-rider, .celebracion.willy .cel-cartel, .celebracion.sale .cel-cartel { animation: none; } .celebracion.willy .cel-cartel { opacity: 1; transform: translateX(-50%); } }
 .cel-escena { top: 12%; }
 .cel-rider { top: 150px; }
+
+/* pasaporte interactivo: la hoja sigue al dedo (sin transición mientras arrastrás) */
+.pas-hoja.arrastrando { transition: none; }
+.pas-libro { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.pas-nav { justify-content: center; }
+/* tapa: el pibito y la pibita en lugar de la rueda */
+.pas-pj { display: flex; align-items: flex-end; justify-content: center; width: 94%; margin-bottom: 2px; }
+.pas-pj img { width: 52%; height: auto; display: block; }
+.pas-pj img:first-child { margin-right: -6%; transform: rotate(-3deg); }
+.pas-pj img:last-child { transform: rotate(3deg); }
+
+/* ---------- Estaciones: color según cuántas bicis hay (negro 0 · rojo 1–35 % · naranja 36–70 % · amarillo 71–100 %) ---------- */
+:root { --n-ninguna: #000; --n-baja: #E53935; --n-media: #FF9800; --n-alta: #FFD400; }
+.est-pin[data-nivel="0"] { background: #000 !important; color: #fff; }
+.est-pin[data-nivel="1"] { background: var(--n-baja) !important; color: #fff; }
+.est-pin[data-nivel="2"] { background: var(--n-media) !important; color: #fff; }
+.est-pin[data-nivel="3"] { background: var(--n-alta) !important; color: #000; }
+.leyenda-bicis i[style*="--n-"] { border: 1px solid #000; border-radius: 4px; }

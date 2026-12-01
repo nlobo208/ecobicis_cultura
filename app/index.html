@@ -169,9 +169,9 @@
               <p class="nota" id="nota-bicis">Cargando las bicis disponibles…</p>
               <ul class="leyenda-bicis" id="leyenda-bicis" aria-label="Colores de las estaciones">
                 <li><i style="background:var(--n-ninguna)"></i>Sin bicis</li>
-                <li><i style="background:var(--n-baja)"></i>Bajo</li>
-                <li><i style="background:var(--n-media)"></i>Medio</li>
-                <li><i style="background:var(--n-alta)"></i>Alto</li>
+                <li><i style="background:var(--n-baja)"></i>1–35 %</li>
+                <li><i style="background:var(--n-media)"></i>36–70 %</li>
+                <li><i style="background:var(--n-alta)"></i>71–100 %</li>
                 <li><i class="cuadrado"></i>Hotspots</li>
                 <li><i class="linea-ciclo"></i>Ciclovía</li>
               </ul>
@@ -179,7 +179,7 @@
           </div>
         </div>
 
-        <h2>Últimas fechas disponibles este mes</h2>
+        <h2>Tiempo limitado</h2>
         <div class="carrusel" id="fechas"></div>
 
         <h2>Para vos</h2>
@@ -301,9 +301,9 @@
         </div>
         <ul class="leyenda-bicis" aria-label="Colores de las estaciones EcoBici">
           <li><i style="background:var(--n-ninguna)"></i>Sin bicis</li>
-          <li><i style="background:var(--n-baja)"></i>Bajo</li>
-          <li><i style="background:var(--n-media)"></i>Medio</li>
-          <li><i style="background:var(--n-alta)"></i>Alto</li>
+          <li><i style="background:var(--n-baja)"></i>1–35 %</li>
+          <li><i style="background:var(--n-media)"></i>36–70 %</li>
+          <li><i style="background:var(--n-alta)"></i>71–100 %</li>
         </ul>
         </div>
         </div>
@@ -369,15 +369,10 @@
       <div class="pt-carrusel" id="tickets-perfil" hidden></div>
       <p class="nota" id="tickets-vacio">Cuando termines un recorrido, el talón con tu beneficio queda guardado acá.</p>
       <h2>Tu pasaporte cultural</h2>
-      <p class="nota">Tocá el pasaporte para abrirlo y deslizá para pasar las páginas. Cada hotspot que visitás en un recorrido suma su sello.</p>
       <div class="pas-escena">
         <div class="pas-libro" id="pas-libro"><div class="pas-hojas" id="pasaporte-paginas"></div></div>
       </div>
-      <div class="pas-nav">
-        <button type="button" id="pas-ant" aria-label="Página anterior">←</button>
-        <span id="pasaporte-cuenta"></span>
-        <button type="button" id="pas-sig" aria-label="Página siguiente">→</button>
-      </div>
+      <div class="pas-nav"><span id="pasaporte-cuenta"></span></div>
       <h2>Tus preferidos</h2>
       <div class="carrusel" id="preferidos"></div>
       <p class="nota" id="preferidos-vacio" hidden>Todavía no marcaste ninguno. Tocá el ♡ en un hotspot para guardarlo acá.</p>

@@ -9,7 +9,7 @@ const ENV = Object.assign({
   ORIGEN_LAT: "-34.5886", ORIGEN_LON: "-58.3895", IA_ENDPOINT: "/.netlify/functions/chat"
 }, window.PEDALITO_ENV || {});
 
-const LUGARES = window.PEDALITO_LUGARES;
+const LUGARES = window.PEDALITO_LUGARES.filter(l => window.PEDALITO_FOTOS?.[l.id]);   // los espacios sin foto propia no se muestran en ningún lado
 // Fotos con licencia libre de los hotspots (data/fotos.js): se suman a cada lugar. Los lugares sin foto libre quedan sin imagen.
 Object.entries(window.PEDALITO_FOTOS || {}).forEach(([id, f]) => { const l = LUGARES.find(x => x.id === Number(id)); if (l) { l.img = `lugares/${f.archivo}`; l.foto = f; } });
 // Las portadas por ficha incluyen imágenes ilustrativas y encuadres alternativos de fotos compartidas.
@@ -20,7 +20,8 @@ const IMAGEN_CATEGORIA = {
   "Museo": "museo", "Espacio de formación": "espacio de formacion", "Disquería": "disqueria", "Club de música en vivo": "club de musica en vivo",
   "Espacio ferial": "espacio ferial", "Sala de cine": "sala de cine", "Anfiteatro": "sala de teatro"
 };
-const PORTADAS = new Set(window.PEDALITO_PORTADAS || []);
+// Las portadas (img/portadas) traen escrito sobre la foto el nombre, la categoría y la dirección: no se usan. Los lugares sin foto muestran la imagen de su categoría.
+const PORTADAS = new Set();
 LUGARES.forEach(l => {
   if (PORTADAS.has(l.id)) {
     l.imgCategoria = !l.img;
@@ -670,8 +671,7 @@ function pintarPasaporte() {
   $("#pasaporte-cuenta").textContent = `${visitados.length} ${visitados.length === 1 ? "sello" : "sellos"} · ${deLosHotspots} de ${hotspots.length} hotspots`;
   const con = [...paginas.values()].filter(p => p.sellos.length + p.faltan.length);
   const hojas = [`<div class="pas-hoja" data-i="0"><div class="pas-cara pas-frente pas-tapa" aria-label="Tapa del pasaporte">
-      <div class="pas-tapa-arriba"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="32" stroke-width=".8"/><circle cx="50" cy="50" r="6"/>
-        ${Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8; return `<line x1="${50 + 6 * Math.cos(a)}" y1="${50 + 6 * Math.sin(a)}" x2="${50 + 32 * Math.cos(a)}" y2="${50 + 32 * Math.sin(a)}" stroke-width=".7"/>`; }).join("")}</g></svg>
+      <div class="pas-tapa-arriba">${PERSONAJES.portada()}
         <small>Pasaporte cultural</small></div>
       <div class="pas-banda"><i class="pas-regla" aria-hidden="true"></i><b>PEDALITO</b><b>PASAPORTE</b><b>CULTURAL</b><small>Buenos Aires · Ciudad</small></div></div>
       <div class="pas-cara pas-dorso"></div></div>`,
@@ -693,18 +693,37 @@ function pasarHoja(i) {
     clearTimeout(h._t);
     if (vuelta) h._t = setTimeout(() => h.classList.add("pasada"), 900); else h.classList.remove("pasada");
   });
-  $("#pas-ant").disabled = i === 0; $("#pas-sig").disabled = i >= n - 1;
 }
-$("#pas-sig").addEventListener("click", () => pasarHoja(Number($("#pas-libro").dataset.i) + 1));
-$("#pas-ant").addEventListener("click", () => pasarHoja(Number($("#pas-libro").dataset.i) - 1));
-$("#pas-libro").addEventListener("click", e => { if (Number($("#pas-libro").dataset.i) === 0) pasarHoja(1); });
-(() => {                                                              // deslizar con el dedo
-  let x0 = null; const libro = $("#pas-libro");
-  libro.addEventListener("pointerdown", e => { x0 = e.clientX; });
-  libro.addEventListener("pointerup", e => {
-    if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-    if (dx < -40) pasarHoja(Number(libro.dataset.i) + 1); else if (dx > 40) pasarHoja(Number(libro.dataset.i) - 1);
+// El pasaporte se pasa con el dedo: la hoja sigue al dedo mientras arrastrás y, al soltar, se termina de dar vuelta o vuelve.
+(() => {
+  const libro = $("#pas-libro"); let x0 = null, hoja = null, dir = 0, p = 0, movio = false;
+  const hojas = () => $$("#pasaporte-paginas .pas-hoja");
+  libro.addEventListener("pointerdown", e => { x0 = e.clientX; movio = false; hoja = null; libro.setPointerCapture?.(e.pointerId); });
+  libro.addEventListener("pointermove", e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, i = Number(libro.dataset.i), n = hojas().length;
+    if (Math.abs(dx) > 6) movio = true;
+    if (!hoja) {
+      if (dx < -6 && i < n - 1) { hoja = hojas()[i]; dir = -1; }                       // hacia la izquierda: pasa la hoja de arriba
+      else if (dx > 6 && i > 0) { hoja = hojas()[i - 1]; dir = 1; }                    // hacia la derecha: vuelve la anterior
+      if (hoja) { hoja.classList.add("arrastrando"); hoja.classList.remove("pasada"); }
+    }
+    if (hoja) {
+      const ancho = libro.clientWidth * 0.9;
+      p = dir < 0 ? Math.min(1, Math.max(0, -dx / ancho)) : Math.min(1, Math.max(0, 1 - dx / ancho));   // 0 = hoja cerrada, 1 = dada vuelta
+      hoja.style.transform = `rotateY(${-179 * p}deg)`;
+    }
   });
+  const soltar = () => {
+    if (x0 === null) return; x0 = null;
+    const i = Number(libro.dataset.i);
+    if (hoja) {
+      hoja.classList.remove("arrastrando"); hoja.style.transform = "";
+      if (dir < 0) pasarHoja(p > 0.3 ? i + 1 : i); else pasarHoja(p < 0.7 ? i - 1 : i);
+      hoja = null;
+    } else if (!movio && i === 0) pasarHoja(1);                                       // un toque en la tapa: se abre
+  };
+  libro.addEventListener("pointerup", soltar); libro.addEventListener("pointercancel", soltar);
 })();
 // ---------- 03 · Mapa del Home ----------
 // Mapa en vivo: se arrastra y se hace zoom. Muestra tu punto de salida y las estaciones EcoBici vigentes.
@@ -715,6 +734,7 @@ $("#pas-libro").addEventListener("click", e => { if (Number($("#pas-libro").data
 let marcaHome;
 const DISP = window.PedalitoDisponibilidad;
 const COLOR_NIVEL = { alta: "var(--n-alta)", media: "var(--n-media)", baja: "var(--n-baja)" };    // colores de la ESTIMACIÓN (sin datos en vivo)
+const NIVEL_EST = { baja: "1", media: "2", alta: "3" };                      // sin datos en vivo: la estimación manda el color
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Texto corto de disponibilidad de una estación: real ("7 bicis ahora") o estimado ("bicis: media (estimado)"). */
@@ -732,15 +752,19 @@ function dispTexto(est, clave) {
 function pintarPin(el, numero, clave, sinDatos = "") {
   const v = DISP.de(numero);
   el.classList.add("est-pin"); el.classList.remove("claro", "estimado");   // sin pisar "maplibregl-marker": si no, el círculo pierde su posición en el mapa
-  el.textContent = "E"; el.style.background = "";                    // todas las estaciones: cuadrado azul con una E
-  if (v) { el.setAttribute("aria-label", `${dispTexto({ numero }, clave)}`); return true; }
+  el.textContent = "E"; el.style.background = "";                    // cuadrado con una E; el color (data-nivel) dice cuánto hay
+  if (v) {
+    const n = clave === "bicis" ? v.bicis : v.anclajes, pct = v.capacidad ? 100 * n / v.capacidad : 0;
+    el.dataset.nivel = n === 0 ? "0" : pct <= 35 ? "1" : pct <= 70 ? "2" : "3";
+    el.setAttribute("aria-label", `${dispTexto({ numero }, clave)}`); return true;
+  }
   return false;
 }
 
 /** Sin datos en vivo: pinta el círculo con el color de la estimación (rojo bajo, naranja medio, amarillo alto). */
 function pintarEstimado(el, est, clave) {
   const p = PRED.predecirEstacion(est.numero, new Date(), 0), nv = clave === "bicis" ? p.nivelBicis : p.nivelAnclajes;
-  el.textContent = "E"; el.style.background = "";
+  el.textContent = "E"; el.style.background = ""; el.dataset.nivel = NIVEL_EST[nv] || "0";
 }
 
 function popupEstacion(e) {
@@ -772,6 +796,7 @@ function pintarEstacionesEn(mapa) {
     }
     if (!pintarPin(pin.el, e.numero, "bicis")) {
       const p = PRED.predecirEstacion(e.numero, new Date(), 0);
+      pin.el.dataset.nivel = NIVEL_EST[p.nivelBicis] || "0";
       pin.el.setAttribute("aria-label", `${e.nombre}: bicis ${p.nivelBicis} (estimado)`);
     }
   });
@@ -891,7 +916,7 @@ cargarClima();
 // "Últimas fechas disponibles": actividades de noviembre que todavía no terminaron
 function pintarFechas() {
   const hoy = new Date().toISOString().slice(0, 10);
-  const lista = ACTIVIDADES.filter(a => !a.hasta || a.hasta >= hoy)
+  const lista = ACTIVIDADES.filter(a => (!a.hasta || a.hasta >= hoy) && porId(a.lugar_id))
     .sort((a, b) => (a.hasta || "9999") < (b.hasta || "9999") ? -1 : 1).slice(0, 8);
   $("#fechas").innerHTML = lista.map(a => {
     const lugar = porId(a.lugar_id);

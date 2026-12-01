@@ -15,6 +15,14 @@
   /** Pone la hoja de cuadros en un elemento .pj-sprite (la animación de CSS va pasando los 4 cuadros de la fila). */
   function pintarSprite(el, p) { el.style.backgroundImage = `url("${ruta(p.hoja)}")`; el.style.backgroundPositionY = p.fila ? "100%" : "0%"; }
 
+  /** Los dos personajes (uno por género, color al azar) haciendo un willy: para la tapa del pasaporte. */
+  function portada() {
+    return `<div class="pas-pj" aria-hidden="true">${["hombre", "mujer"].map(g => {
+      const c = LISTA.filter(p => p.genero === g), p = c[Math.floor(Math.random() * c.length)];
+      return `<img src="${ruta(p.willy)}" alt="">`;
+    }).join("")}</div>`;
+  }
+
   // ---------- Bienvenida: entra pedaleando de izquierda a derecha y después aparece el "Bienvenido" ----------
   function bienvenida() {
     const rider = document.querySelector("#bv-rider"), pista = document.querySelector(".bv-pista"); if (!rider) return;
@@ -39,5 +47,5 @@
     timers.push(setTimeout(() => { el.hidden = true; el.classList.remove("entra", "willy", "sale"); }, 4500));
   }
 
-  window.PERSONAJES = { LISTA, elegir, pintarSprite, bienvenida, celebrar };
+  window.PERSONAJES = { LISTA, elegir, pintarSprite, portada, bienvenida, celebrar };
 })();
