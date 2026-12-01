@@ -2,6 +2,6 @@
 [build]
   publish = "app"                  # carpeta que se publica como sitio
   functions = "netlify/functions"  # funciones que corren en el servidor (Groq)
-  # app/env.js no está en el repo (tiene la clave del clima): se genera en cada deploy desde la variable
-  # OPENWEATHER_API_KEY cargada en Netlify. GROQ_API_KEY queda solo para la función, nunca en env.js.
-  command = '''printf 'window.PEDALITO_ENV = {"OPENWEATHER_API_KEY":"%s"};\n' "$OPENWEATHER_API_KEY" > app/env.js'''
+  # Ninguna clave llega al navegador: OPENWEATHER_API_KEY, GROQ_API_KEY y las de EcoBici se leen solo en las funciones
+  # (netlify/functions) desde las variables cargadas en Netlify. app/env.js se publica vacío (usa los valores por defecto).
+  command = '''echo 'window.PEDALITO_ENV = {};' > app/env.js'''

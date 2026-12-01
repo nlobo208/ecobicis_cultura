@@ -4,7 +4,6 @@
 // Claves y URLs: env.js (generado desde .env con generar_env.ps1)
 
 const ENV = Object.assign({
-  OPENWEATHER_API_KEY: "", OPENWEATHER_URL: "https://api.openweathermap.org/data/2.5/weather",
   OPENFREEMAP_STYLE_URL: "https://tiles.openfreemap.org/styles/positron",
   ORIGEN_LAT: "-34.5886", ORIGEN_LON: "-58.3895", IA_ENDPOINT: "/.netlify/functions/chat"
 }, window.PEDALITO_ENV || {});
@@ -916,9 +915,8 @@ function pintarClima(datos) {
   if (datos?.icono) icono.src = `https://openweathermap.org/img/wn/${datos.icono}@2x.png`;
 }
 async function cargarClima() {
-  if (!ENV.OPENWEATHER_API_KEY) { clima = null; pintarClima(null); return; }
   try {
-    const r = await fetch(`${ENV.OPENWEATHER_URL}?lat=${ORIGEN.lat}&lon=${ORIGEN.lon}&units=metric&lang=es&appid=${ENV.OPENWEATHER_API_KEY}`);
+    const r = await fetch(`/.netlify/functions/clima?lat=${ORIGEN.lat}&lon=${ORIGEN.lon}`);
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     clima = { temp: d.main.temp, descripcion: d.weather[0].description, icono: d.weather[0].icon, lluvia: d.rain?.["1h"] || 0, viento: d.wind.speed * 3.6 };
