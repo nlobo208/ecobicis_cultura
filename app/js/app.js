@@ -135,7 +135,7 @@ function mostrar() {
   filtro.hidden = !["ubicacion", "inicio", "explorar", "planificar"].includes(pantalla); filtro.classList.toggle("sin-flecha", pantalla === "ubicacion");
   if (pantalla !== "recorrido") pausarGuia();                          // al salir de la guía se apaga el GPS
 
-  ({ bienvenida: () => PERSONAJES.bienvenida(), intereses: pintarIntereses, ubicacion: pintarUbicacion, inicio: pintarInicio, explorar: pintarExplorar,
+  ({ bienvenida: () => PERSONAJES.bienvenida(), cuenta: pintarCuenta, intereses: pintarIntereses, ubicacion: pintarUbicacion, inicio: pintarInicio, explorar: pintarExplorar,
      lugar: () => pintarLugar(param), actividad: () => pintarActividad(param), pasaporte: () => { location.hash = "perfil"; }, accesos: pintarAccesos, planificar: pintarMiRuta, recorrido: armarRecorrido,
      cierre: pintarCierre, perfil: pintarPerfil, compartir: pintarCompartir }[pantalla] || (() => {}))();
 }
@@ -158,37 +158,52 @@ $("#atras-actividad").addEventListener("click", volver);
 // Sin cuenta por ahora (prototipo): "Comenzar a pedalear" entra como invitado y sigue con "¿Qué te mueve?".
 $("#comenzar").addEventListener("click", e => {
   e.preventDefault();
-  if (!estado.email) { estado.email = "invitado"; estado.nombre = ""; guardarEstado(); }
   UBI.iniciar();   // Chrome pide el permiso de ubicación acá, tras un toque de la persona; desde ahí se sigue en vivo
-  location.hash = "intereses";
+  location.hash = estado.email ? "intereses" : "cuenta";   // la primera vez pide nombre de usuario y mail
 });
 
-// ---------- 01 · Crear cuenta (prototipo: no hay servidor, se guarda solo en este navegador) ----------
+// ---------- 01 · Crear perfil: nombre de usuario, mail y (opcional) una foto o el pibito / la pibita. Prototipo: se guarda solo en este navegador. ----------
+const nuevoPerfil = { foto: null, avatar: null };
+/** Botones para elegir al pibito o la pibita (los de LISTA en personajes.js) y subir una foto propia. */
+function avatarOpcionesHTML(actual) {
+  return PERSONAJES.LISTA.map(p => `<button type="button" class="avatar-op${actual === p.willy ? " activo" : ""}" data-avatar="${p.willy}" aria-pressed="${actual === p.willy}" aria-label="${p.genero === "mujer" ? "La pibita" : "El pibito"}"><img src="img/personajes/${p.willy}" alt=""></button>`).join("")
+    + `<button type="button" class="avatar-op avatar-subir" data-subir>Subir foto</button>`;
+}
+function pintarCuenta() { $("#avatar-cuenta").innerHTML = avatarOpcionesHTML(nuevoPerfil.avatar); }
+/** Achica la foto a 800 px y la devuelve como imagen guardable en el navegador. */
+function fotoDesdeArchivo(f) {
+  return new Promise(ok => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .85));
+    };
+    img.src = url;
+  });
+}
+$("#avatar-cuenta").addEventListener("click", e => {
+  const b = e.target.closest(".avatar-op"); if (!b) return;
+  if (b.hasAttribute("data-subir")) { $("#avatar-archivo").click(); return; }
+  nuevoPerfil.avatar = b.dataset.avatar; nuevoPerfil.foto = null; pintarCuenta();
+});
+$("#avatar-archivo").addEventListener("change", async e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  nuevoPerfil.foto = await fotoDesdeArchivo(f); nuevoPerfil.avatar = null; e.target.value = "";
+  $("#avatar-cuenta").innerHTML = avatarOpcionesHTML(null) + `<span class="avatar-listo">Foto lista ✓</span>`;
+});
 $("#form-cuenta").addEventListener("submit", e => {
   e.preventDefault();
-  const usuario = $("#usuario").value.trim(), email = $("#email").value.trim(), clave = $("#clave").value;
-  const error = $("#error-cuenta");
+  const usuario = $("#usuario").value.trim(), email = $("#email").value.trim(), error = $("#error-cuenta");
   const problema = !/^[\p{L}0-9._-]{3,20}$/u.test(usuario) ? "Elegí un nombre de usuario de 3 a 20 caracteres (letras, números, punto, guion)."
-    : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Ingresá un email válido."
-    : clave.length < 8 ? "La contraseña necesita al menos 8 caracteres." : "";
+    : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Ingresá un email válido." : "";
   error.hidden = !problema; error.textContent = problema;
   if (problema) return;
-  estado.email = email;
-  estado.usuario = usuario; estado.nombre = usuario;                       // el nombre que se ve en el saludo y en el perfil
+  estado.email = email; estado.usuario = usuario; estado.nombre = usuario;   // el nombre que se ve en el saludo y en el perfil
+  estado.foto = nuevoPerfil.foto; estado.avatar = nuevoPerfil.avatar;
   guardarEstado();
   location.hash = "intereses";
 });
-$("#google").addEventListener("click", () => {
-  const error = $("#error-cuenta"); error.hidden = false;
-  error.textContent = "El registro con Google todavía no está disponible en el prototipo.";
-});
-$("#ya-tengo").addEventListener("click", e => {
-  e.preventDefault();
-  if (estado.email) { location.hash = "inicio"; return; }
-  const error = $("#error-cuenta"); error.hidden = false;
-  error.textContent = "No encontramos una cuenta en este dispositivo. Creá una para seguir.";
-});
-
 // ---------- 02 · Intereses ----------
 function pintarIntereses() {
   $("#chips-intereses").innerHTML = INTERESES.map(i =>
@@ -1991,7 +2006,10 @@ function pintarPerfil() {
   $("#km-total").textContent = fmtKm(estado.km);
   $("#perfil-titulo").textContent = estado.nombre || "Mi perfil";
   $("#perfil-salidas").textContent = estado.salidas; $("#perfil-sellos-n").textContent = estado.visitados.length;
-  $("#perfil-foto").style.backgroundImage = estado.foto ? `url("${estado.foto}")` : ""; $("#perfil-foto").classList.toggle("sin-foto", !estado.foto);
+  const pf = $("#perfil-foto");                                                             // foto propia, el pibito / la pibita, o una silueta
+  pf.style.backgroundImage = estado.foto ? `url("${estado.foto}")` : estado.avatar ? `url("img/personajes/${estado.avatar}")` : "";
+  pf.classList.toggle("sin-foto", !estado.foto && !estado.avatar); pf.classList.toggle("avatar", !estado.foto && !!estado.avatar);
+  $("#avatar-perfil").innerHTML = avatarOpcionesHTML(estado.avatar);
   pintarPasaporte();                                                  // el pasaporte aparece directo en el perfil
   const talones = estado.tickets.slice(0, 12);                                  // del más reciente al más antiguo
   $("#tickets-perfil").innerHTML = talones.map(t => `<div class="pt-talon"><div class="pt-sombra"><div class="pt-ticket">${TICKET.talonHTML(t)}</div></div></div>`).join(""); TICKET.montarMapas($("#tickets-perfil"), talones);
@@ -2013,15 +2031,14 @@ $("#perfil-guardar-nombre").addEventListener("click", () => {
   if (!/^[\p{L}0-9._-]{3,20}$/u.test(nombre)) { error.hidden = false; error.textContent = "Elegí un nombre de 3 a 20 caracteres (letras, números, punto, guion)."; return; }
   estado.usuario = nombre; estado.nombre = nombre; guardarEstado(); $("#perfil-editar").hidden = true; pintarPerfil();
 });
-$("#perfil-archivo").addEventListener("change", e => {
+$("#perfil-archivo").addEventListener("change", async e => {
   const f = e.target.files?.[0]; if (!f) return;
-  const img = new Image(), url = URL.createObjectURL(f);
-  img.onload = () => {
-    const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement("canvas");
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    estado.foto = c.toDataURL("image/jpeg", .85); URL.revokeObjectURL(url); guardarEstado(); pintarPerfil(); $("#perfil-editar").hidden = true;
-  };
-  img.src = url; e.target.value = "";
+  estado.foto = await fotoDesdeArchivo(f); estado.avatar = null; e.target.value = ""; guardarEstado(); pintarPerfil(); $("#perfil-editar").hidden = true;
+});
+$("#avatar-perfil").addEventListener("click", e => {
+  const b = e.target.closest(".avatar-op"); if (!b) return;
+  if (b.hasAttribute("data-subir")) { $("#perfil-archivo").click(); return; }
+  estado.avatar = b.dataset.avatar; estado.foto = null; guardarEstado(); pintarPerfil(); $("#perfil-editar").hidden = true;
 });
 // ---------- 10 · Compartir ----------
 function pintarCompartir() {

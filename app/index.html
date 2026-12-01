@@ -44,33 +44,30 @@
   <section class="pantalla" id="cuenta">
     <img class="logo" src="img/logo_pedalito.png" alt="Pedalito" width="104" height="28">
     <div class="contenido bajo">
-      <h1>Empezá a pedalear</h1>
-      <p class="sub">Ingresá para guardar recorridos, kilómetros e intereses.</p>
+      <h1>Creá tu perfil</h1>
+      <p class="sub">Elegí cómo te vamos a llamar y empezá a pedalear.</p>
       <form id="form-cuenta" novalidate>
-        <label class="campo-texto">Elegí tu nombre de usuario
+        <label class="campo-texto">Nombre de usuario
           <input id="usuario" type="text" placeholder="tu.usuario" autocomplete="username" maxlength="20" autocapitalize="none" spellcheck="false">
         </label>
         <label class="campo-texto">Email
           <input id="email" type="email" placeholder="nombre@email.com" autocomplete="email">
         </label>
-        <label class="campo-texto">Creá una contraseña
-          <input id="clave" type="password" placeholder="••••••••" autocomplete="new-password" minlength="8">
-        </label>
+        <div class="campo-avatar">
+          <p class="campo-etiqueta">Tu foto (opcional)</p>
+          <div class="avatar-opciones" id="avatar-cuenta"></div>
+          <input type="file" id="avatar-archivo" accept="image/*" hidden>
+        </div>
         <p class="error" id="error-cuenta" role="alert" hidden></p>
-        <button class="boton" type="submit">Crear cuenta</button>
+        <button class="boton" type="submit">Comenzar</button>
       </form>
-      <p class="separador"><span>o</span></p>
-      <button class="boton" id="google" type="button">Registrarme con Google</button>
-      <p class="pie"><a href="#intereses" id="ya-tengo">¿Ya tenés cuenta? Iniciar sesión</a></p>
     </div>
   </section>
-
   <!-- 02 · Intereses -->
   <section class="pantalla" id="intereses">
     <div class="contenido bajo">
       <h1>¿Qué tipo de actividad preferís?</h1>
       <p class="sub">Elegí de 2 a 5 intereses. Los podés cambiar después.</p>
-      <p class="nota">Tu selección mejora “Para vos” y los recorridos sugeridos.</p>
       <div class="chips" id="chips-intereses"></div>
     </div>
     <button class="boton fijo" id="guardar-intereses" disabled>Guardar intereses</button>
@@ -352,6 +349,7 @@
           <label class="campo-texto">Nombre de usuario
             <input id="perfil-usuario" type="text" maxlength="20" autocapitalize="none" spellcheck="false">
           </label>
+          <div class="avatar-opciones" id="avatar-perfil"></div>
           <p class="error" id="perfil-error" role="alert" hidden></p>
           <button class="boton" id="perfil-guardar-nombre" type="button">Guardar nombre</button>
           <button class="boton contorno" id="perfil-cerrar" type="button">Cerrar</button>

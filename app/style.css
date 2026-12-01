@@ -2151,3 +2151,14 @@ html body .stats-ruta span { display: block; font-size: 12px; font-weight: 400; 
 .est-pin[data-nivel="2"] { background: var(--n-media) !important; color: #fff; }
 .est-pin[data-nivel="3"] { background: var(--n-alta) !important; color: #000; }
 .leyenda-bicis i[style*="--n-"] { border: 1px solid #000; border-radius: 4px; }
+
+/* perfil nuevo: foto o personaje opcional */
+.campo-avatar { display: flex; flex-direction: column; gap: 8px; }
+.campo-etiqueta { margin: 0; font-size: 14px; }
+.avatar-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.avatar-op { width: 76px; height: 76px; padding: 4px; border: 1px solid #000; border-radius: 50%; background: #F4B3CC; cursor: pointer; display: grid; place-items: center; overflow: hidden; font: inherit; font-size: 12px; color: #000; }
+.avatar-op img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.avatar-op.activo, .avatar-op[aria-pressed="true"] { outline: 3px solid var(--accion, #1F5FD1); outline-offset: 2px; }
+.avatar-op.avatar-subir { background: #fff; border-style: dashed; border-radius: 999px; width: auto; padding: 0 18px; height: 44px; }
+.avatar-listo { font-size: 13px; }
+.perfil-foto.avatar { background-size: contain; background-position: center 78%; background-blend-mode: normal; filter: none; }
