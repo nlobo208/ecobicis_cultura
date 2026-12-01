@@ -2167,3 +2167,13 @@ html body .tarjeta-lugar.sumado, html body .tarjeta-lugar[data-grupo].sumado, ht
 html body .estacion-op:has(input:checked) { box-shadow: none !important; outline: 3px solid var(--accion); outline-offset: -3px; border-radius: 14px; }
 html body .chip.activo, html body .capa[aria-pressed="true"] { border-color: var(--accion); outline: 2px solid var(--accion); outline-offset: 0; }
 html body .pt-scale button[aria-pressed="true"], html body .pt-chips button[aria-pressed="true"] { border: 3px solid var(--accion); background: #000; color: #fff; }
+
+/* seleccionado = todo azul (fondo, borde y texto blanco), sin negro */
+html body .chip.activo, html body .chips .chip.activo:nth-child(n), html body .chips .chip[data-grupo].activo:nth-child(n),
+html body .capa[aria-pressed="true"], html body .agregar-rec[aria-pressed="true"], html body .mas[aria-pressed="true"],
+html body .pt-scale button[aria-pressed="true"], html body .pt-chips button[aria-pressed="true"] { background: var(--accion); color: #fff; border: 1px solid var(--accion); outline: 0; }
+html body .chip.activo:hover { background: var(--accion); }
+html body .pt-scale button[aria-pressed="true"], html body .pt-chips button[aria-pressed="true"] { border-width: 3px; }
+html body .capa[aria-pressed="true"] .circulo-hot { border-color: #fff; }
+html body .pt-eval-prog i.on { background: var(--accion); }
+html body .tarjeta-lugar:has(.agregar-rec[aria-pressed="true"]), html body .apiladas .tarjeta-apilada:has(.agregar-rec[aria-pressed="true"]) { border: 3px solid var(--accion); }
