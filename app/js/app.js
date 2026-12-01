@@ -1155,7 +1155,11 @@ function pintarHorarios(l) {
   const cont = $("#detalle-horarios"), h = HOR.interpretar(l.horario);
   const fuente = [l.cerrado ? `Cerrado: ${esc(l.cerrado)}.` : "", l.fuente_horario ? `Fuente: ${esc(l.fuente_horario)}.` : ""].filter(Boolean).join(" ");
   const pie = `<p class="horarios-nota">${fuente} Verificá horarios antes de salir.</p>`;
-  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">Espacio al aire libre, sin horario de acceso.</p>${pie}`; return; }
+  if (!l.horario) { cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">Todavía no tenemos el horario de este espacio.</p>${pie}`; return; }
+  if (!/\d/.test(l.horario)) {   // "según programación", "espacio público al aire libre…": se muestra tal cual, no es un horario a ordenar
+    cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">${esc(l.horario.charAt(0).toUpperCase() + l.horario.slice(1))}.</p>${pie}`;
+    return;
+  }
   if (!h.ok || h.dudoso) {
     cont.innerHTML = `<p class="etiqueta">Horarios</p>${semanaSinDatos()}<p class="horarios-texto">${esc(l.horario)}</p>
       <p class="horarios-nota">No pudimos ordenar este horario con certeza, así que lo mostramos tal como figura en los datos.</p>${pie}`;

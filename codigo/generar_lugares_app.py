@@ -88,6 +88,13 @@ for r in hot.itertuples():
     if texto(r.horario):
         l["horario"] = texto(r.horario)
         l["fuente_horario"] = "declarado en BA Data, sin verificar"
+    # Horarios buscados el 01/12/2026 (sitio de turismo de la Ciudad y sitios oficiales): traen su fuente y, si hay, días de cierre
+    if texto(getattr(r, "fuente_horario", None)):
+        l["fuente_horario"] = texto(r.fuente_horario)
+        if texto(getattr(r, "url_fuente_horario", None)):
+            l["url_fuente"] = texto(r.url_fuente_horario)
+    if texto(getattr(r, "cerrado", None)):
+        l["cerrado"] = texto(r.cerrado)
     # Los 30 revisados a mano se reconocen por ID original + categoría + ubicación
     c = next((c for c in curados if c["id"] == int(r.ID) and c["categoria"] == l["categoria"]
               and abs(c["lat"] - l["lat"]) < 0.001 and abs(c["lon"] - l["lon"]) < 0.001), None)
